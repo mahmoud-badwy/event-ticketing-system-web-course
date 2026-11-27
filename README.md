@@ -1,13 +1,12 @@
 # Eventline — Event Ticketing Platform (S1)
 MERN foundation for Project 2. Two independently built React applications, one Express API and MongoDB. Original project scope: O1 and A1 plus shared setup, deployment preparation and final documentation integration tooling.
 
-## Quick start (Node 22, npm, MongoDB or Docker)
+## Quick start (Node 22, npm, MongoDB Atlas or local MongoDB)
 From repository root:
 ```bash
 npm install
-docker compose up -d
 ```
-Copy `backend/.env.example` to `backend/.env` (PowerShell: `Copy-Item backend/.env.example backend/.env`). Replace JWT_SECRET with a random value from `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. If using Atlas, replace MONGODB_URI. Then:
+Copy `backend/.env.example` to `backend/.env` (PowerShell: `Copy-Item backend/.env.example backend/.env`). Replace JWT_SECRET with a random value from `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. Set `MONGODB_URI` to your MongoDB Atlas connection string, or start an installed MongoDB Community Server locally. MongoDB runs separately from Node.js. Then:
 ```bash
 npm run dev
 ```
