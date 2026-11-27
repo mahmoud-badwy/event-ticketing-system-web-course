@@ -1,0 +1,18 @@
+{
+  "name": "event-ticketing",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "organizer-app",
+    "attendee-app"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev -w backend\" \"npm run dev -w organizer-app\" \"npm run dev -w attendee-app\"",
+    "build": "npm run build -w organizer-app && npm run build -w attendee-app",
+    "test": "npm test -w backend",
+    "docs:merge": "node scripts/merge-docs.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

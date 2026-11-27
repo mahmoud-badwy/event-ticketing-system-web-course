@@ -1,0 +1,13 @@
+import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
+import { register, login, me } from '../controllers/auth.js';
+import { authenticate, requireRole } from '../middleware/auth.js';
+import { asyncHandler } from '../utils/errors.js';
+const router = Router();
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false, message: { message: 'Too many attempts. Try again later.' } });
+router.post('/:role/register', limiter, asyncHandler(register));
+router.post('/:role/login', limiter, asyncHandler(login));
+router.get('/me', authenticate, me);
+router.get('/organizer/access', authenticate, requireRole('organizer'), me);
+router.get('/attendee/access', authenticate, requireRole('attendee'), me);
+export default router;

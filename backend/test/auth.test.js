@@ -1,0 +1,30 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import request from 'supertest';
+import mongoose from 'mongoose';
+import User from '../src/models/User.js';
+import { createApp } from '../src/app.js';
+import { validateCredentials, signToken, verifyToken } from '../src/utils/auth.js';
+const secret = 'test-only-secret-at-least-32-characters';
+const app = createApp({ jwtSecret: secret, origins: ['http://localhost:5173'] });
+test('validation normalizes email and rejects weak password', () => { assert.equal(validateCredentials({name:' Test ', email:' X@Example.com ',password:'password123'}, true).email,'x@example.com'); assert.throws(() => validateCredentials({name:'X',email:'x@example.com',password:'short'}, true)); });
+test('JWT signature and role', () => { const token=signToken({_id:'abc',role:'attendee'},secret); assert.equal(verifyToken(token,secret).role,'attendee'); assert.throws(()=>verifyToken(token,secret+'wrong')); });
+test('HTTP validation, missing/invalid token, CORS and 404', async () => { await request(app).post('/api/auth/organizer/register').send({}).expect(400); await request(app).get('/api/auth/me').expect(401); await request(app).get('/api/auth/me').set('Authorization','Bearer garbage').expect(401); await request(app).get('/api/health').set('Origin','https://bad.example').expect(403); await request(app).get('/not-found').expect(404); });
+test('real MongoDB signup, login, roles and duplicate email', {skip: !process.env.TEST_MONGODB_URI}, async () => {
+ await mongoose.connect(process.env.TEST_MONGODB_URI, {dbName:`eventline_test_${Date.now()}`});
+ try { await User.createIndexes(); const fields={name:'Test user',email:'test@example.com',password:'password123'};
+ const signup=await request(app).post('/api/auth/organizer/register').send({...fields,role:'attendee'}).expect(201);
+ assert.equal(signup.body.user.role,'organizer'); assert.equal(signup.body.user.passwordHash,undefined);
+ const hash=(await User.findOne({email:fields.email}).select('+passwordHash')).passwordHash; assert.notEqual(hash,fields.password);
+ await request(app).post('/api/auth/attendee/register').send(fields).expect(409);
+ await request(app).post('/api/auth/organizer/login').send(fields).expect(200);
+ await request(app).post('/api/auth/attendee/login').send(fields).expect(401);
+ const auth='Bearer '+signup.body.token;
+ await request(app).get('/api/auth/me').set('Authorization',auth).expect(200);
+ await request(app).get('/api/auth/organizer/access').set('Authorization',auth).expect(200);
+ await request(app).get('/api/auth/attendee/access').set('Authorization',auth).expect(403);
+ const attendee=await request(app).post('/api/auth/attendee/register').send({...fields,email:'attendee@example.com'}).expect(201);
+ await request(app).post('/api/auth/attendee/login').send({...fields,email:'attendee@example.com'}).expect(200);
+ await request(app).get('/api/auth/attendee/access').set('Authorization','Bearer '+attendee.body.token).expect(200);
+ } finally { await mongoose.connection.dropDatabase(); await mongoose.disconnect(); }
+});

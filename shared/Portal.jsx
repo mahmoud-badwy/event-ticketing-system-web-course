@@ -1,0 +1,33 @@
+import React, { useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './AuthContext.jsx';
+import './styles.css';
+function AuthForm({ register }) {
+  const { authenticate, user, role, startupError } = useAuth();
+  const navigate = useNavigate();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
+  if (user) return <Navigate to="/dashboard" replace />;
+  async function submit(e) {
+    e.preventDefault(); setError(''); setBusy(true);
+    const fields = Object.fromEntries(new FormData(e.currentTarget));
+    try { await authenticate(register ? 'register' : 'login', fields); navigate('/dashboard', { replace: true }); }
+    catch (err) { setError(err.message === 'Failed to fetch' ? 'Cannot reach the API. Check your connection.' : err.message); }
+    finally { setBusy(false); }
+  }
+  return <main className="auth-layout"><aside className="hero"><div className="brand">◈ Eventline <span>{role}</span></div><div><p className="eyebrow">YOUR NEXT GREAT MOMENT</p><h1>{role === 'organizer' ? 'Bring people together.' : 'Make memories that last.'}</h1><p>{role === 'organizer' ? 'A dedicated space for managing your events and welcoming your audience.' : 'Your gateway to experiences, events and the people who make them special.'}</p></div><div className="ticket"><small>EVENTLINE / ACCESS PASS</small><strong>{role === 'organizer' ? 'Organizer' : 'Attendee'} portal</strong><span>✦ ━ ━ ━ ━ ━ ━ ━</span></div></aside><section className="form-area"><div className="form-card"><p className="eyebrow">{role} ACCOUNT</p><h2>{register ? 'Create your account' : 'Welcome back'}</h2><p>{register ? 'Start your Eventline journey.' : 'Sign in to your personal workspace.'}</p><form onSubmit={submit}>
+  {register && <label>Full name<input name="name" autoComplete="name" required maxLength={80} placeholder="Your name" /></label>}
+  <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com" /></label>
+  <label>Password<span className="password"><input name="password" type={show ? 'text' : 'password'} autoComplete={register ? 'new-password' : 'current-password'} required minLength={register ? 8 : undefined} maxLength={72} placeholder="Your password" /><button type="button" onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button></span></label>
+  {register && <small>Use at least 8 characters (maximum 72 UTF-8 bytes).</small>}
+  {(error || startupError) && <p className="error" role="alert">{error || startupError}</p>}
+  <button className="primary" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'}</button></form><p className="switch">{register ? 'Already have an account?' : 'New to Eventline?'} <Link to={register ? '/login' : '/signup'}>{register ? 'Sign in' : 'Create account'}</Link></p></div></section></main>;
+}
+export function ProtectedRoute({ children }) { const { user, loading } = useAuth(); return loading ? <main className="center">Restoring session…</main> : user ? children : <Navigate to="/login" replace />; }
+function Dashboard() {
+  const { user, logout, role } = useAuth();
+  return <main className="dashboard"><header><div className="brand">◈ Eventline <span>{role}</span></div><button onClick={logout}>Sign out</button></header><section><p className="eyebrow">ACCOUNT READY</p><h1>Welcome, {user.name}.</h1><p>Your {role} account is authenticated. This workspace is ready for the next team modules.</p><div className="account"><h2>Account details</h2><dl><dt>Name</dt><dd>{user.name}</dd><dt>Email</dt><dd>{user.email}</dd><dt>Role</dt><dd>{user.role}</dd></dl></div><h2>Upcoming modules</h2><div className="modules">{(role === 'organizer' ? ['Event management · S2', 'Bookings · S4', 'Check-in & flags · S5'] : ['Event discovery · S3', 'Bookings · S4', 'Ratings & flags · S5']).map(m => <div key={m}>{m}<small>Not implemented in S1</small></div>)}</div></section></main>;
+}
+function PortalRoutes() { const { loading } = useAuth(); if (loading) return <main className="center">Restoring session…</main>; return <Routes><Route path="/" element={<Navigate to="/dashboard" replace />} /><Route path="/login" element={<AuthForm key="login" register={false} />} /><Route path="/signup" element={<AuthForm key="signup" register />} /><Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} /><Route path="*" element={<Navigate to="/" replace />} /></Routes>; }
+export default function Portal({ role, baseUrl }) { return <BrowserRouter><AuthProvider role={role} baseUrl={baseUrl}><PortalRoutes /></AuthProvider></BrowserRouter>; }

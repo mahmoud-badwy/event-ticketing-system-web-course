@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: eventline-api
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start -w backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_ORIGINS
+        sync: false
+  - type: web
+    name: eventline-organizer
+    runtime: static
+    buildCommand: npm install && npm run build -w organizer-app
+    staticPublishPath: organizer-app/dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+  - type: web
+    name: eventline-attendee
+    runtime: static
+    buildCommand: npm install && npm run build -w attendee-app
+    staticPublishPath: attendee-app/dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

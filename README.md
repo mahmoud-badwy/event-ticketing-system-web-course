@@ -6,7 +6,7 @@ From repository root:
 ```bash
 npm install
 ```
-Copy `backend/.env.example` to `backend/.env` (PowerShell: `Copy-Item backend/.env.example backend/.env`). Replace JWT_SECRET with a random value from `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. Set `MONGODB_URI` to your MongoDB Atlas connection string, or start an installed MongoDB Community Server locally. MongoDB runs separately from Node.js. Then:
+Copy `backend/.env.example` to `backend/.env` (PowerShell: `Copy-Item backend/.env.example backend/.env`). Replace JWT_SECRET with a random value from `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. Set `MONGODB_URI` to your MongoDB Atlas connection string, or start an installed MongoDB Community Server locally (the default URI). MongoDB is required separately from Node.js. See https://www.mongodb.com/docs/atlas/connect-to-database-deployment/. Then:
 ```bash
 npm run dev
 ```
@@ -18,6 +18,9 @@ Both apps default to local API; optionally copy each .env.example to .env. Use d
 
 ## Checks
 `npm test` runs unit and HTTP tests; for real DB integration set TEST_MONGODB_URI to a **test-only** Mongo server (creates and drops a uniquely named temporary database). PowerShell: `$env:TEST_MONGODB_URI='mongodb://127.0.0.1:27017'; npm test`. `npm run build` builds both frontends. `npm run docs:merge` combines modules. No dependencies or secrets are bundled.
+
+## GitHub
+Create an empty team repo, then `git init`, `git add .`, `git commit -m "S1 MERN foundation"`, `git branch -M main`, `git remote add origin YOUR_REPO_URL`, `git push -u origin main`. Each member should review and commit their own changes. No remote repo has been created by this package.
 
 ## Documents
 - docs/openapi.json: Swagger specification
