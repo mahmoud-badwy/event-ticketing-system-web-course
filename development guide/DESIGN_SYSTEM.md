@@ -1,6 +1,6 @@
 # Eventline Design System
 
-This guide documents the existing visual foundation in [shared/styles.css](shared/styles.css) and [shared/Portal.jsx](shared/Portal.jsx), plus proposed rules for new features. Both portals must feel like the same product. Existing CSS is the source of truth; do not introduce an unrelated theme.
+This guide documents the existing visual foundation in [shared/styles.css](../shared/styles.css) and [shared/Portal.jsx](../shared/Portal.jsx), plus proposed rules for new features. Both portals must feel like the same product. Existing CSS is the source of truth; do not introduce an unrelated theme.
 
 ## 1. Complete current color palette
 
@@ -115,4 +115,4 @@ These are proposed conventions, not claims that all components already exist.
 - [ ] Loading, empty, error and success states covered.
 - [ ] Both applications build and existing login/dashboard still work.
 
-References: [actual stylesheet](shared/styles.css), [existing portal](shared/Portal.jsx), [WCAG 2.2](https://www.w3.org/TR/WCAG22/), [React](https://react.dev/).
+References: [actual stylesheet](../shared/styles.css), [existing portal](../shared/Portal.jsx), [WCAG 2.2](https://www.w3.org/TR/WCAG22/), [React](https://react.dev/).

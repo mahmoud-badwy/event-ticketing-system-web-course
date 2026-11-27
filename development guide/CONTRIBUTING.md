@@ -21,7 +21,7 @@ Read [README](README.md) and [design system](DESIGN_SYSTEM.md) before starting. 
 Never force-push shared branches, commit credentials, node_modules or dist, or overwrite another student's work. Coordinate shared file edits.
 
 ## Adding a feature
-1. Agree with dependent students on user stories, endpoints, payloads, ownership, schema fields and edge cases. The [proposed schema](docs/proposed-team-schema.md) is not a finalized contract.
+1. Agree with dependent students on user stories, endpoints, payloads, ownership, schema fields and edge cases. The [proposed schema](../docs/proposed-team-schema.md) is not a finalized contract.
 2. Add a Mongoose model in backend/src/models/ (PascalCase singular file name), controller in controllers/, and router in routes/ (follow existing auth.js conventions). Use ESM imports with extensions and async/await. Keep business logic out of JSX; split complex domain logic into services when needed.
 3. Mount router in backend/src/app.js before the 404 handler.
 4. Add feature pages/components to the relevant app src/ (proposed subfolders pages/, components/, features/). Shared reusable components can live in shared/. Keep one BrowserRouter per portal. Coordinate changes to shared/Portal.jsx: currently it owns routes for both roles, so split or inject role-specific routes if necessary; do not expose organizer pages to attendees or vice versa.
@@ -81,4 +81,4 @@ Update docs/contributions.md with your actual work.
 - [ ] Real DB integration tested against a dedicated test environment, not production.
 - [ ] No secrets or unrelated changes; contribution and PR review complete.
 
-References: [integration contract](docs/integration.md), [Express routing](https://expressjs.com/en/guide/routing.html), [Mongoose](https://mongoosejs.com/docs/), [MongoDB atomicity](https://www.mongodb.com/docs/manual/core/write-operations-atomicity/), [React](https://react.dev/), [OpenAPI](https://spec.openapis.org/oas/v3.0.3).
+References: [integration contract](../docs/integration.md), [Express routing](https://expressjs.com/en/guide/routing.html), [Mongoose](https://mongoosejs.com/docs/), [MongoDB atomicity](https://www.mongodb.com/docs/manual/core/write-operations-atomicity/), [React](https://react.dev/), [OpenAPI](https://spec.openapis.org/oas/v3.0.3).
