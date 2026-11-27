@@ -24,7 +24,7 @@ Run commands from the repository root. npm workspaces install dependencies for a
 The team already uses one shared MongoDB Atlas development database. Do not create a new cluster or database, or install MongoDB Community Server.
 
 ### Connect using MongoDB Compass
-1. Download and install [MongoDB Compass](https://www.mongodb.com/products/tools/compass) (Windows users: select the 64-bit installer).
+1. Download and install [MongoDB Compass](https://downloads.mongodb.com/compass/mongodb-compass-1.53.3-win32-x64.exe).
 2. Obtain your connection URI and the agreed database name privately from S1. Prefer individual database credentials with access to the same shared database. Ask S1 to allowlist your current public IP in Atlas if required.
 3. Open Compass and select **Add new connection** (or **New Connection**).
 4. Paste your provided MongoDB URI into the connection string field. Replace any credential placeholders with your assigned credentials; percent-encode special characters in the password when constructing a URI.
@@ -59,6 +59,7 @@ JWT_SECRET=YOUR_GENERATED_SECRET
 CLIENT_ORIGINS=http://localhost:5173,http://localhost:5174
 NODE_ENV=development
 ```
+JWT_SECRET is the output of running in your cmd `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
 JWT_SECRET must contain at least 32 characters. Both frontend .env files:
 ```dotenv
 VITE_API_URL=http://localhost:5000/api
