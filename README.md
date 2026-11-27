@@ -5,8 +5,8 @@ University Web Development project 2. MERN monorepo: one Express/Mongoose backen
 ## Requirements
 - Node.js 22 LTS and npm: https://nodejs.org/en/download
 - Git: https://git-scm.com/downloads
-- MongoDB Atlas (recommended) or a running local MongoDB Community Server.
-- VS Code and MongoDB Compass are optional. Compass is a database GUI, not a database server.
+- Access to the team's existing shared MongoDB Atlas development database (connection URI supplied privately).
+- MongoDB Compass is recommended for inspecting shared data; VS Code is optional. Compass is a database GUI, not a database server.
 - No Docker required.
 
 ## 1. Get the project
@@ -19,18 +19,27 @@ npm install
 ```
 Run commands from the repository root. npm workspaces install dependencies for all three applications.
 
-## 2. Connect MongoDB
-For Atlas:
-1. Create a project and a free cluster at https://www.mongodb.com/atlas.
-2. Create a database user with read/write permissions on your development database (not your Atlas login).
-3. Add your current IP to the network access list. Avoid allowing all IPs.
-4. Choose Connect > Drivers > Node.js and copy the URI. Replace the password placeholder, percent-encode special characters in credentials, and include the database name after the hostname.
-5. Prefer a separate development database per teammate or agree on shared test data. Do not share credentials publicly.
+## 2. Connect to the existing shared MongoDB database
 
-Example: `mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/event_ticketing?retryWrites=true&w=majority`.
+The team already uses one shared MongoDB Atlas development database. Do not create a new cluster or database, or install MongoDB Community Server.
 
-Local alternative: install and start MongoDB Community Server; use `mongodb://127.0.0.1:27017/event_ticketing`.
-Compass can connect with the same URI to inspect collections. Download: https://www.mongodb.com/products/tools/compass.
+### Connect using MongoDB Compass
+1. Download and install [MongoDB Compass](https://www.mongodb.com/products/tools/compass) (Windows users: select the 64-bit installer).
+2. Obtain your connection URI and the agreed database name privately from S1. Prefer individual database credentials with access to the same shared database. Ask S1 to allowlist your current public IP in Atlas if required.
+3. Open Compass and select **Add new connection** (or **New Connection**).
+4. Paste your provided MongoDB URI into the connection string field. Replace any credential placeholders with your assigned credentials; percent-encode special characters in the password when constructing a URI.
+5. Optionally name the connection Eventline Development, then click **Connect** (or **Save & Connect**).
+6. In the database sidebar, select the agreed shared database (the default project database name is event_ticketing). Open Collections > users to view registered accounts when available. Refresh after registering a test account.
+
+Compass is only a GUI. The Node.js backend connects independently using MONGODB_URI in backend/.env. Use the same shared database name and your assigned URI in that file (see step 3). Compass does not need to remain open while the app runs.
+
+### Shared database rules
+- Never commit the connection URI or credentials to GitHub, or paste them into public chats or screenshots.
+- Do not create separate development databases, rename/drop collections, delete teammates' records, or change indexes manually without team agreement.
+- Use unique, clearly identifiable test emails and test records. Coordinate schema changes with the feature owner.
+- Automated tests that create/drop databases must use a separately authorized test-only database server/cluster, not the shared development connection. If unavailable, run the default tests and report skipped integration tests.
+
+Official guide: [Connect using Compass](https://www.mongodb.com/docs/compass/connect/).
 
 ## 3. Configure environment
 Windows PowerShell:
@@ -45,7 +54,7 @@ On macOS/Linux replace Copy-Item with cp. Do not overwrite an existing configure
 Edit backend/.env:
 ```dotenv
 PORT=5000
-MONGODB_URI=YOUR_ACTUAL_MONGODB_URI
+MONGODB_URI=YOUR_ASSIGNED_SHARED_MONGODB_URI
 JWT_SECRET=YOUR_GENERATED_SECRET
 CLIENT_ORIGINS=http://localhost:5173,http://localhost:5174
 NODE_ENV=development
@@ -80,14 +89,14 @@ npm test
 npm run build
 npm run docs:merge
 ```
-Database integration tests require TEST_MONGODB_URI pointing to a dedicated test server/cluster with permission to create/drop a temporary database. PowerShell: set $env:TEST_MONGODB_URI to that URI before npm test; remove it afterward using Remove-Item Env:TEST_MONGODB_URI. Never use production. Check skipped tests separately.
+Do not set TEST_MONGODB_URI to the shared development database URI. Database integration tests require TEST_MONGODB_URI pointing to a dedicated test server/cluster with permission to create/drop a temporary database. PowerShell: set $env:TEST_MONGODB_URI to that URI before npm test; remove it afterward using Remove-Item Env:TEST_MONGODB_URI. Never use production. Check skipped tests separately.
 
 ## Troubleshooting
 | Symptom | Check |
 |---|---|
 | npm not found | Install Node and reopen terminal |
 | PowerShell npm.ps1 blocked | Use npm.cmd or Command Prompt |
-| MongoDB connection refused | Start local server or configure Atlas URI |
+| MongoDB connection refused | Check that backend/.env uses the provided shared Atlas URI, not the example localhost URI |
 | Atlas connection timeout | Cluster status, IP list, DNS and network |
 | Authentication failed | Database user, password and URL encoding |
 | JWT_SECRET error | Backend .env and secret length |
@@ -107,4 +116,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) and [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)
 
 S1 implements accounts and shared setup. Other modules, final integration and public deployment must be completed and verified by the team. Every contributor must understand their own code.
 
-References: [Atlas connection guide](https://www.mongodb.com/docs/atlas/connect-to-database-deployment/), [npm workspaces](https://docs.npmjs.com/cli/using-npm/workspaces), [Vite env](https://vite.dev/guide/env-and-mode).
+References: [Compass connection guide](https://www.mongodb.com/docs/compass/connect/), [npm workspaces](https://docs.npmjs.com/cli/using-npm/workspaces), [Vite env](https://vite.dev/guide/env-and-mode).
