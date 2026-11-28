@@ -2,6 +2,8 @@
 
 Read [README](README.md) and [design system](DESIGN_SYSTEM.md) before starting. These are proposed team engineering rules; agree on changes together.
 
+Before implementing or reviewing any feature, follow the [Feature Development Standard and Acceptance Criteria](FEATURE_DEVELOPMENT.md). It defines the detailed review gates and required evidence.
+
 ## Ownership
 | Student | Scope |
 |---|---|

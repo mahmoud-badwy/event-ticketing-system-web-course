@@ -42,7 +42,8 @@ event-ticketing-system-web-course/
 ├── development guide/
 │   ├── README.md
 │   ├── CONTRIBUTING.md
-│   └── DESIGN_SYSTEM.md
+│   ├── DESIGN_SYSTEM.md
+│   └── FEATURE_DEVELOPMENT.md
 ├── backend/
 ├── organizer-app/
 ├── attendee-app/
@@ -60,6 +61,7 @@ event-ticketing-system-web-course/
 | [Setup and running](development%20guide/README.md) | Requirements, shared MongoDB/Compass connection, environment setup, running and testing |
 | [Contribution guide](development%20guide/CONTRIBUTING.md) | Feature development, Git workflow, API conventions, security and testing rules |
 | [Design system](development%20guide/DESIGN_SYSTEM.md) | Color palette, typography, reusable UI patterns, responsiveness and accessibility |
+| [Feature development and acceptance](development%20guide/FEATURE_DEVELOPMENT.md) | Required architecture, UI, AI coding rules, testing gates and PR acceptance checklist |
 
 Start with the setup guide before running the project. Obtain database credentials privately from S1; never commit secrets.
 
