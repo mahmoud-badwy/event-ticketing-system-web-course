@@ -76,7 +76,7 @@ Start with the setup guide before running the project. Obtain database credentia
 
 - [API specification](docs/openapi.json)
 - [Implemented database schema](docs/database-schema.md)
-- [Proposed full-team schema](docs/proposed-team-schema.md)
+- [Full database design (S1–S5, proposed)](docs/proposed-team-schema.md)
 - [Integration contract](docs/integration.md)
 - [Deployment guide](docs/deployment.md)
 - [Team contributions](docs/contributions.md)
