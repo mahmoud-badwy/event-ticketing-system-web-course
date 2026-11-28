@@ -17,8 +17,7 @@ Before implementing or reviewing any feature, follow the [Feature Development St
 1. Pull main before starting: `git switch main` then `git pull origin main`.
 2. Create a branch: `git switch -c feature/s2-event-management` (replace with your own scope).
 3. Make focused changes. Run tests, builds and documentation merge.
-4. Inspect `git status` and `git diff`; stage only relevant files.
-5. Commit with a descriptive message, e.g. `git commit -m "feat(events): add event creation"`.
+4. Commit with a descriptive message, e.g. `git commit -m "feat(events): add event creation"`.
 6. Push: `git push -u origin feature/s2-event-management`. Open a PR into main; request review and resolve conflicts with the owners.
 Never force-push shared branches, commit credentials, node_modules or dist, or overwrite another student's work. Coordinate shared file edits.
 
