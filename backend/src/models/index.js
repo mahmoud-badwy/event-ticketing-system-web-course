@@ -1,0 +1,10 @@
+import User from './User.js';
+import Event from './Event.js';
+import TicketType from './TicketType.js';
+import Comment from './Comment.js';
+import Booking from './Booking.js';
+import Ticket from './Ticket.js';
+import Rating from './Rating.js';
+import Flag from './Flag.js';
+export { User, Event, TicketType, Comment, Booking, Ticket, Rating, Flag };
+export const models = [User, Event, TicketType, Comment, Booking, Ticket, Rating, Flag];

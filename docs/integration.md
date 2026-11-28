@@ -8,3 +8,5 @@
 - Before final merge: run docs:merge, review the diagram and API contract, resolve collisions, run full team integration tests, deploy, update URLs and contributions.
 
 - Review the [full database design](proposed-team-schema.md) before implementing S2–S5; proposed lifecycle decisions require team agreement.
+
+- All eight models are now available from backend/src/models/index.js. Reuse them; do not redefine models. S1 initializes shared collections with npm run db:init. Feature owners must still enforce authorization, references and transactional lifecycle invariants.

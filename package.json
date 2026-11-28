@@ -10,7 +10,8 @@
     "dev": "concurrently -k \"npm run dev -w backend\" \"npm run dev -w organizer-app\" \"npm run dev -w attendee-app\"",
     "build": "npm run build -w organizer-app && npm run build -w attendee-app",
     "test": "npm test -w backend",
-    "docs:merge": "node scripts/merge-docs.mjs"
+    "docs:merge": "node scripts/merge-docs.mjs",
+    "db:init": "npm run db:init -w backend"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

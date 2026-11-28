@@ -66,7 +66,19 @@ VITE_API_URL=http://localhost:5000/api
 ```
 Never place secrets in VITE variables or commit .env. Keep .env.example updated with placeholders only.
 
-## 4. Run
+## 4. Initialize database (S1 or designated maintainer only)
+
+With the shared Atlas URI configured in backend/.env, run from the repository root:
+
+```bash
+npm run db:init
+```
+
+The command creates all eight collections and their indexes without deleting documents or dropping indexes. It refuses production and checks the database name (default event_ticketing); if the team uses a different agreed name, set DB_INIT_DATABASE in backend/.env. Review the selected database and existing data first. If an index fails due to duplicates or conflicting definitions, stop and coordinate; do not delete records to force it. Refresh Compass to see the collections. Other teammates do not need to initialize again.
+
+This initializes Mongoose-backed collections and indexes, not MongoDB server-side JSON Schema validators. Do not bypass the backend by manually inserting data.
+
+## 5. Run
 ```bash
 npm run dev
 ```
@@ -79,7 +91,7 @@ npm run dev
 
 Health must return HTTP 200 and {"status":"ok"}. Stop with Ctrl+C. Restart after environment changes. For separate terminals use npm run dev -w backend, npm run dev -w organizer-app, npm run dev -w attendee-app.
 
-## 5. Smoke tests
+## 6. Smoke tests
 - Register an organizer and attendee using different emails and passwords of at least eight characters.
 - Login, refresh in the same tab, logout and retry invalid credentials.
 - In Compass/Atlas Data Explorer check the users collection: correct roles and hashed passwords.

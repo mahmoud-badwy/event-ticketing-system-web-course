@@ -16,7 +16,7 @@ Organizers create and manage events, define ticket types and quantities, view bo
 | S4 | Booking and capacity | Simulated checkout, booking cancellation, attendee lists and concurrency-safe capacity |
 | S5 | Check-in and feedback | Ticket check-in, ratings, flags and QR-code bonus |
 
-The S1 foundation is implemented; the remaining modules are planned team work. Public deployment and final integration are not claimed as complete.
+The S1 foundation and all eight shared Mongoose models are implemented; remaining feature endpoints and screens are planned team work. Public deployment and final integration are not claimed as complete.
 
 ## Architecture and technologies
 
@@ -75,8 +75,8 @@ Start with the setup guide before running the project. Obtain database credentia
 ## Technical documentation
 
 - [API specification](docs/openapi.json)
-- [Implemented database schema](docs/database-schema.md)
-- [Full database design (S1–S5, proposed)](docs/proposed-team-schema.md)
+- [Implemented database model diagram](docs/database-schema.md)
+- [Full database design (S1–S5; lifecycle rules proposed)](docs/proposed-team-schema.md)
 - [Integration contract](docs/integration.md)
 - [Deployment guide](docs/deployment.md)
 - [Team contributions](docs/contributions.md)

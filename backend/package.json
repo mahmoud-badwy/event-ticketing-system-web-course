@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "db:init": "node scripts/init-db.js"
   },
   "dependencies": {
     "express": "^4.21.2",

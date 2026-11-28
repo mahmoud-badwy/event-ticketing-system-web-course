@@ -1,6 +1,6 @@
 # Eventline — Full database design (S1–S5)
 
-Status: proposed implementation contract for team review. Only User is currently implemented. This document is the complete target design, not a claim that the shared Atlas database has been migrated. The generated [implemented schema](database-schema.md) remains separate.
+Status: proposed implementation contract for team review. All eight Mongoose models are implemented; feature controllers and transactional lifecycle operations remain to be implemented. This document is the complete target design, not a claim that the shared Atlas database has been migrated. The generated [implemented schema](database-schema.md) remains separate.
 
 ## Collections and relationships
 
@@ -145,7 +145,7 @@ Indexes: {organizerId:1, startsAt:-1}; {status:1, startsAt:1}; {status:1, catego
 | Field | Type | Rules |
 |---|---|---|
 | eventId | ObjectId R | Event, immutable |
-| name | String R | trim, max 60; normalize casing consistently |
+| name | String R | trim, max 60; case-insensitive unique index (English collation strength 2) |
 | priceMinor | Number R | integer >= 0, EGP piastres |
 | capacity | Number R | integer >= 1 |
 | remainingQuantity | Number R | integer 0..capacity; initially capacity |
@@ -166,7 +166,7 @@ Indexes: {eventId:1, createdAt:-1}; {authorId:1, createdAt:-1}. AI summary gener
 | eventId | ObjectId R | published Event, immutable |
 | stateVersion | Number R | internal nonnegative integer, default 0; transactional guard |
 | idempotencyKey | String R | client-generated request ID, max 128 |
-| requestHash | String R | hash of canonical event and type/quantity request; detects mismatched retry |
+| requestHash | String R | 64-character lowercase SHA-256 hex hash of canonical event and type/quantity request; detects mismatched retry |
 | items | Array R | embedded snapshots: ticketTypeId ObjectId, name String, quantity positive integer, unitPriceMinor nonnegative integer; unique type IDs; nonempty |
 | totalMinor | Number R | computed by server from snapshots, safe integer |
 | currency | String R | EGP, default EGP |
@@ -179,7 +179,7 @@ Indexes: unique {attendeeId:1,idempotencyKey:1}; {attendeeId:1,createdAt:-1}; {e
 |---|---|---|
 | bookingId | ObjectId R | confirmed Booking, immutable |
 | ticketTypeId | ObjectId R | TicketType from same event, immutable |
-| code | String R | cryptographically random opaque unique code, immutable; QR payload |
+| code | String R | 64-character lowercase random hex code, immutable; QR payload |
 | status | String R | valid, used, cancelled; default valid |
 | checkedInAt | Date O | set when used |
 | checkedInBy | ObjectId O | organizer who owns event |
@@ -235,6 +235,6 @@ Invariant: for each type, remainingQuantity + count(valid or used tickets) = cap
 - Image storage provider and AI provider/model are still open; no real payment gateway.
 
 ## Implementation and documentation
-Each owner implements their models, indexes, controller validations and tests. Do not create collections manually in the shared DB or change indexes without coordination. Add actual Mermaid fragments to schema-modules only when implemented and run npm run docs:merge. Keep this full design synchronized with actual models. See [contribution rules](../development%20guide/CONTRIBUTING.md).
+The shared model foundation is implemented. Each owner implements controller validations, transactional domain operations and feature tests; document validation does not enforce cross-collection rules or query updates. Do not create collections manually in the shared DB or change indexes without coordination. The model fragments are now included; maintain them as models evolve and run npm run docs:merge. Keep this full design synchronized with actual models. See [contribution rules](../development%20guide/CONTRIBUTING.md).
 
 References: [Mongoose schemas](https://mongoosejs.com/docs/guide.html), [MongoDB atomic writes](https://www.mongodb.com/docs/manual/core/write-operations-atomicity/), [transactions](https://www.mongodb.com/docs/manual/core/transactions/), [unique indexes](https://www.mongodb.com/docs/manual/core/index-unique/).

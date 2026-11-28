@@ -22,7 +22,7 @@ Never force-push shared branches, commit credentials, node_modules or dist, or o
 
 ## Adding a feature
 1. Agree with dependent students on user stories, endpoints, payloads, ownership, schema fields and edge cases. The [proposed schema](../docs/proposed-team-schema.md) is not a finalized contract.
-2. Add a Mongoose model in backend/src/models/ (PascalCase singular file name), controller in controllers/, and router in routes/ (follow existing auth.js conventions). Use ESM imports with extensions and async/await. Keep business logic out of JSX; split complex domain logic into services when needed.
+2. Reuse the eight existing Mongoose models in backend/src/models/ (PascalCase singular file name); coordinate schema changes with owners, controller in controllers/, and router in routes/ (follow existing auth.js conventions). Use ESM imports with extensions and async/await. Keep business logic out of JSX; split complex domain logic into services when needed.
 3. Mount router in backend/src/app.js before the 404 handler.
 4. Add feature pages/components to the relevant app src/ (proposed subfolders pages/, components/, features/). Shared reusable components can live in shared/. Keep one BrowserRouter per portal. Coordinate changes to shared/Portal.jsx: currently it owns routes for both roles, so split or inject role-specific routes if necessary; do not expose organizer pages to attendees or vice versa.
 5. Use useAuth() and its request helper; add private screens within ProtectedRoute. Do not invent another authentication context or API client.
@@ -69,7 +69,7 @@ This is an illustrative snippet, not a complete component. request attaches the 
 
 ## API and schema documentation
 Add docs/modules/s2.json (or s3/s4/s5) with paths and components, following s1.json. Reuse existing User and bearerAuth definitions via references, rather than redefining them. Include request validation, responses, role requirements and examples. Avoid duplicate path+method and component names: the merge script rejects collisions.
-Add docs/schema-modules/s2.mmd (or your module) with Mermaid ER entity definitions and relationships only, without an erDiagram header. Coordinate ownership of shared entities; document indexes and invariants separately. Run npm run docs:merge; inspect generated docs/openapi.json and docs/database-schema.md, then commit them with the source modules. Never edit generated docs directly.
+Maintain the existing docs/schema-modules/s2-s5.mmd model fragment, coordinating changes with owners; any new fragment must contain Mermaid ER entity definitions and relationships only, without an erDiagram header. Coordinate ownership of shared entities; document indexes and invariants separately. Run npm run docs:merge; inspect generated docs/openapi.json and docs/database-schema.md, then commit them with the source modules. Never edit generated docs directly.
 Update docs/contributions.md with your actual work.
 
 ## Definition of done
