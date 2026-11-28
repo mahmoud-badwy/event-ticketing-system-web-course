@@ -5,6 +5,7 @@ import { models } from '../src/models/index.js';
 try {
   if (process.env.NODE_ENV === 'production') throw new Error('Use a reviewed deployment migration for production');
   if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is required');
+  if (!process.env.DB_INIT_DATABASE) throw new Error('DB_INIT_DATABASE is required');
   const expected = process.env.DB_INIT_DATABASE || 'event_ticketing';
   await mongoose.connect(process.env.MONGODB_URI, { autoIndex: false, autoCreate: false });
   if (mongoose.connection.name !== expected) throw new Error('Database name mismatch; verify URI and DB_INIT_DATABASE');

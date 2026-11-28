@@ -29,7 +29,7 @@ The team already uses one shared MongoDB Atlas development database. Do not crea
 3. Open Compass and select **Add new connection** (or **New Connection**).
 4. Paste your provided MongoDB URI into the connection string field. Replace any credential placeholders with your assigned credentials; percent-encode special characters in the password when constructing a URI.
 5. Optionally name the connection Eventline Development, then click **Connect** (or **Save & Connect**).
-6. In the database sidebar, select the agreed shared database (the default project database name is event_ticketing). Open Collections > users to view registered accounts when available. Refresh after registering a test account.
+6. In the database sidebar, select the agreed shared database (the default project database name is ticketing). Open Collections > users to view registered accounts when available. Refresh after registering a test account.
 
 Compass is only a GUI. The Node.js backend connects independently using MONGODB_URI in backend/.env. Use the same shared database name and your assigned URI in that file (see step 3). Compass does not need to remain open while the app runs.
 
@@ -74,7 +74,7 @@ With the shared Atlas URI configured in backend/.env, run from the repository ro
 npm run db:init
 ```
 
-The command creates all eight collections and their indexes without deleting documents or dropping indexes. It refuses production and checks the database name (default event_ticketing); if the team uses a different agreed name, set DB_INIT_DATABASE in backend/.env. Review the selected database and existing data first. If an index fails due to duplicates or conflicting definitions, stop and coordinate; do not delete records to force it. Refresh Compass to see the collections. Other teammates do not need to initialize again.
+The command creates all eight collections and their indexes without deleting documents or dropping indexes. It refuses production and checks the database name (default ticketing); if the team uses a different agreed name, set DB_INIT_DATABASE in backend/.env. Review the selected database and existing data first. If an index fails due to duplicates or conflicting definitions, stop and coordinate; do not delete records to force it. Refresh Compass to see the collections. Other teammates do not need to initialize again.
 
 This initializes Mongoose-backed collections and indexes, not MongoDB server-side JSON Schema validators. Do not bypass the backend by manually inserting data.
 
