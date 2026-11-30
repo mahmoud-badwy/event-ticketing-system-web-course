@@ -23,6 +23,7 @@ const secret = 'local-browser-test-only-secret-at-least-32';
 const organizerEmail = 'host@example.test';
 const attendeeEmail = 'guest@example.test';
 const password = 'browser-fixture-123';
+const hasS4 = existsSync(new URL('../backend/src/routes/bookings.js', import.meta.url));
 const hasS5 = existsSync(new URL('../backend/src/routes/s5.js', import.meta.url));
 const errors = [];
 let browser, server, orgPreview, attendeePreview;
@@ -144,6 +145,35 @@ try {
   assert.equal(forbidden.status(), 403);
   assert.equal(await attendee.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My events' }).count(), 0);
 
+  if (hasS4) {
+    // S4: book through the real checkout page, see the tickets, cancel once, organizer sees the attendee list.
+    await attendee.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My bookings' }).click();
+    await attendee.getByText('You have no bookings yet.', { exact: false }).waitFor();
+    await attendee.goto(attendeeUrl + '/events/' + eventId + '/book');
+    await attendee.getByRole('heading', { name: 'Browser event edited', exact: true }).waitFor();
+    await attendee.getByLabel('Quantity of General').fill('2');
+    await attendee.getByText('Total: EGP 301.00').waitFor();
+    await viewportCheck(attendee, 's4-checkout');
+    await attendee.getByRole('button', { name: 'Confirm booking' }).click();
+    await attendee.getByText('Your booking is confirmed: 2 ticket(s), total EGP 301.00.').waitFor();
+    assert.equal((await TicketType.findOne({ eventId })).remainingQuantity, 8);
+    await attendee.getByRole('link', { name: 'View my bookings and tickets' }).click();
+    await attendee.getByRole('heading', { name: 'My bookings', exact: true }).waitFor();
+    await attendee.getByRole('list', { name: 'Tickets' }).waitFor();
+    assert.equal(await attendee.getByRole('list', { name: 'Tickets' }).getByRole('listitem').count(), 2);
+    await viewportCheck(attendee, 's4-my-bookings');
+    attendee.once('dialog', dialog => dialog.accept());
+    await attendee.getByRole('button', { name: 'Cancel booking' }).click();
+    await attendee.getByText('Booking cancelled. Your tickets were released.').waitFor();
+    assert.equal((await TicketType.findOne({ eventId })).remainingQuantity, 10);
+    await organizer.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Bookings and attendees' }).click();
+    await organizer.getByRole('row').filter({ hasText: 'Browser event edited' }).getByRole('link', { name: 'View attendees' }).click();
+    await organizer.getByRole('cell', { name: attendeeEmail, exact: true }).waitFor();
+    await viewportCheck(organizer, 's4-attendee-list');
+    const otherBookings = await attendee.request.get(apiUrl + '/bookings/organizer/events/' + eventId, { headers: { Authorization: 'Bearer ' + token } });
+    assert.equal(otherBookings.status(), 403);
+  }
+
   if (hasS5) {
     const person = await User.findOne({ email: attendeeEmail });
     const ticket = await issueTicket(eventId, person._id);
@@ -171,7 +201,7 @@ try {
     assert.equal(await organizer.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My events' }).count(), 1);
   }
   assert.deepEqual(errors, []);
-  console.log('Browser checks passed: accounts, real event operations, authorization, responsive layouts' + (hasS5 ? ', check-in and feedback with a test-only booking fixture.' : '.'));
+  console.log('Browser checks passed: accounts, real event operations, authorization, responsive layouts' + (hasS4 ? ', booking checkout, cancellation and attendee list' : '') + (hasS5 ? ', check-in and feedback with a test-only booking fixture.' : '.'));
 } finally {
   await browser?.close();
   await Promise.all([close(orgPreview?.httpServer), close(attendeePreview?.httpServer), close(server)]);

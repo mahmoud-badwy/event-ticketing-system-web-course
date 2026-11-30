@@ -4,7 +4,7 @@
 - Mount each feature router before the 404 handler in backend/src/app.js.
 - Add React routes in shared/Portal.jsx or split role-specific route components. Use `useAuth().request('/events')` for authenticated API calls; it attaches bearer tokens and signs out on 401. Wrap private routes with ProtectedRoute. Keep attendee and organizer pages role-specific.
 - Accounts have globally unique normalized emails and exactly one immutable role. Use different emails to test both portals. JWT expiry is one hour, sessionStorage survives reload in the same tab; sign out removes the client token but does not revoke an already issued JWT.
-- S2: event/ticket type models and management; S3: discovery/comments/AI; S4: bookings/capacity; S5: check-in/ratings/flags. S2 and S5 endpoints are implemented (below); no S3/S4 feature endpoints are claimed yet.
+- S2: event/ticket type models and management; S3: discovery/comments/AI; S4: bookings/capacity; S5: check-in/ratings/flags. S2, S4 and S5 endpoints are implemented (below); no S3 feature endpoints are claimed yet.
 - Before final merge: run docs:merge, review the diagram and API contract, resolve collisions, run full team integration tests, deploy, update URLs and contributions.
 
 - Review the [full database design](proposed-team-schema.md) before implementing S2–S5; proposed lifecycle decisions require team agreement.
@@ -30,3 +30,11 @@
 - S5 list endpoints accept page and limit and return pagination metadata.
 
 - Both modules use DashboardLayout and the organizer entry point composes all S2/S5 routes and navigation links.
+
+## S4 integration
+
+- S4 API routes are under `/api/bookings` (attendee: checkout data, book, my bookings, cancel; organizer: bookings overview and per-event attendee list). See `docs/modules/s4.json` and [S4 notes](s4-bookings.md).
+- Attendee pages: `/events/:eventId/book` (checkout) and `/bookings`. S3's event detail page should link to `/events/:eventId/book`. Organizer pages: `/bookings` and `/events/:eventId/bookings`.
+- Booking follows the agreed order: guarded Event write (`inventoryVersion`, published and not started), then one conditional `remainingQuantity` update per ticket type, then Booking and Tickets, in one transaction. Retries with the same `idempotencyKey` return the original booking.
+- Cancellation follows Event → Booking (`status: 'confirmed'` filter, `stateVersion`) → Ticket, the same order as S5 check-in, and restores stock once. A booking with a used ticket cannot be cancelled.
+- Ticket codes are returned only to the ticket owner (`/bookings/mine`), never in organizer lists.
