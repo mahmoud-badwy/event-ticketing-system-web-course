@@ -4,7 +4,13 @@ import { createApp } from './app.js';
 import { connectDB } from './config/db.js';
 import User from './models/User.js';
 try {
-  const app = createApp({ jwtSecret: process.env.JWT_SECRET, origins: (process.env.CLIENT_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean), trustProxy: process.env.TRUST_PROXY === '1' ? 1 : false });
+  const checkInWindow = process.env.S5_CHECK_IN_WINDOW_MINUTES;
+  const app = createApp({
+    jwtSecret: process.env.JWT_SECRET,
+    origins: (process.env.CLIENT_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean),
+    trustProxy: process.env.TRUST_PROXY === '1' ? 1 : false,
+    checkInWindowMinutes: checkInWindow === undefined ? undefined : Number(checkInWindow)
+  });
   await connectDB(process.env.MONGODB_URI);
   await User.createIndexes();
   const server = app.listen(process.env.PORT || 5000, () => console.log('API listening'));

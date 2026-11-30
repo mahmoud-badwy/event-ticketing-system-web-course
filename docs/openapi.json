@@ -1715,6 +1715,844 @@
           }
         }
       }
+    },
+    "/s5/organizer/events": {
+      "get": {
+        "tags": [
+          "S5"
+        ],
+        "summary": "List own published events for check-in",
+        "description": "Organizer only. Includes the check-in cutoff for each event.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "events",
+                    "pagination"
+                  ],
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/S5OrganizerEvent"
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pagination input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or eligibility check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/s5/organizer/events/{eventId}/check-in": {
+      "post": {
+        "tags": [
+          "S5"
+        ],
+        "summary": "Check in a ticket by code",
+        "description": "Organizer only. The event must be owned and published, the booking confirmed, and the ticket valid within the event check-in window. A repeated request returns 409.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "checkedInAt"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "used"
+                      ]
+                    },
+                    "checkedInAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID or request input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or eligibility check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource unavailable for this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, time window or duplicate conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "description": "Event ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{64}$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s5/organizer/events/{eventId}/no-shows": {
+      "get": {
+        "tags": [
+          "S5"
+        ],
+        "summary": "List bookings eligible for a no-show report",
+        "description": "Organizer only, after the check-in cutoff. One representative confirmed booking per attendee/event, valid tickets required and no used ticket across any of that attendee's confirmed bookings for the event. Paginated.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "bookings",
+                    "pagination"
+                  ],
+                  "properties": {
+                    "bookings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/S5NoShowBooking"
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID or request input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or eligibility check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource unavailable for this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, time window or duplicate conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "description": "Event ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/s5/organizer/events/{eventId}/no-shows/{bookingId}": {
+      "post": {
+        "tags": [
+          "S5"
+        ],
+        "summary": "Submit a private no-show report",
+        "description": "Organizer only, after the check-in cutoff. Selected confirmed booking must have valid tickets; attendee must have no used tickets across all confirmed bookings for this event. One private report per attendee/event.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Report created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5ReportReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID or request input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or eligibility check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource unavailable for this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, time window or duplicate conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "description": "Event ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "description": "Booking ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "details": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "details": "No tickets checked in by the cutoff."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s5/attendee/events": {
+      "get": {
+        "tags": [
+          "S5"
+        ],
+        "summary": "List booked events for feedback",
+        "description": "Attendee only. Includes own rating, aggregate rating, the ability to rate, and available report reasons.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "events",
+                    "pagination"
+                  ],
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/S5AttendeeEvent"
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pagination input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or eligibility check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/s5/attendee/events/{eventId}/rating": {
+      "put": {
+        "tags": [
+          "S5"
+        ],
+        "summary": "Create or update own rating",
+        "description": "Attendee only. Requires a used ticket in a confirmed booking for this event. One rating per event and attendee.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "score",
+                    "ratings"
+                  ],
+                  "properties": {
+                    "score": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 5
+                    },
+                    "ratings": {
+                      "$ref": "#/components/schemas/S5RatingSummary"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID or request input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or eligibility check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource unavailable for this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "description": "Event ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "score"
+                ],
+                "properties": {
+                  "score": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "score": 4
+              }
+            }
+          }
+        }
+      }
+    },
+    "/s5/attendee/events/{eventId}/flags": {
+      "post": {
+        "tags": [
+          "S5"
+        ],
+        "summary": "Submit a private organizer report",
+        "description": "Attendee only. Requires a booking for this event. The organizer is resolved by the server. Cancelled without notice is available for cancelled events and records the attendee’s allegation.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Report created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5ReportReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID or request input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or eligibility check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource unavailable for this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, time window or duplicate conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "description": "Event ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "cancelled_without_notice",
+                      "misrepresentation"
+                    ]
+                  },
+                  "details": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "reason": "misrepresentation",
+                "details": "The location differed from the listing."
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2064,6 +2902,164 @@
             "items": {
               "$ref": "#/components/schemas/TicketType"
             }
+          }
+        }
+      },
+      "S5Error": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "S5OrganizerEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "startsAt",
+          "status",
+          "checkInEndsAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "cancelled"
+            ]
+          },
+          "checkInEndsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "S5AttendeeEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "startsAt",
+          "status",
+          "canRate",
+          "ownScore",
+          "ratings",
+          "reportReasons"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "cancelled"
+            ]
+          },
+          "canRate": {
+            "type": "boolean"
+          },
+          "ownScore": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "nullable": true
+          },
+          "ratings": {
+            "$ref": "#/components/schemas/S5RatingSummary"
+          },
+          "reportReasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cancelled_without_notice",
+                "misrepresentation"
+              ]
+            }
+          }
+        }
+      },
+      "S5RatingSummary": {
+        "type": "object",
+        "required": [
+          "average",
+          "count"
+        ],
+        "properties": {
+          "average": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 5
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "S5NoShowBooking": {
+        "type": "object",
+        "required": [
+          "id",
+          "attendeeName"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "attendeeName": {
+            "type": "string"
+          }
+        }
+      },
+      "S5ReportReceipt": {
+        "type": "object",
+        "required": [
+          "id",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no_show",
+              "cancelled_without_notice",
+              "misrepresentation"
+            ]
           }
         }
       }

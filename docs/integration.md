@@ -4,7 +4,7 @@
 - Mount each feature router before the 404 handler in backend/src/app.js.
 - Add React routes in shared/Portal.jsx or split role-specific route components. Use `useAuth().request('/events')` for authenticated API calls; it attaches bearer tokens and signs out on 401. Wrap private routes with ProtectedRoute. Keep attendee and organizer pages role-specific.
 - Accounts have globally unique normalized emails and exactly one immutable role. Use different emails to test both portals. JWT expiry is one hour, sessionStorage survives reload in the same tab; sign out removes the client token but does not revoke an already issued JWT.
-- S2: event/ticket type models and management; S3: discovery/comments/AI; S4: bookings/capacity; S5: check-in/ratings/flags. S2 endpoints are implemented (below); no S3–S5 feature endpoints are claimed yet.
+- S2: event/ticket type models and management; S3: discovery/comments/AI; S4: bookings/capacity; S5: check-in/ratings/flags. S2 and S5 endpoints are implemented (below); no S3/S4 feature endpoints are claimed yet.
 - Before final merge: run docs:merge, review the diagram and API contract, resolve collisions, run full team integration tests, deploy, update URLs and contributions.
 
 - Review the [full database design](proposed-team-schema.md) before implementing S2–S5; proposed lifecycle decisions require team agreement.
@@ -18,3 +18,15 @@
 - Shared dashboard: all feature pages use DashboardLayout from shared/Portal.jsx; each portal supplies its complete routes and navigation links. Organizer event list accepts page and limit (default 1/20, max limit 100).
 
 - CI runs all backend integration tests on a local ephemeral replica set, builds both portals, checks generated docs, and executes a real-browser smoke test. Browser fixtures are isolated from shared Atlas; S4 checkout remains independently owned.
+
+## S5 integration
+
+- The organizer uses `/check-in` and the attendee uses `/feedback` in their respective portals. S5 API routes are under `/api/s5`.
+- Manual check-in opens at `Event.startsAt` and closes at `startsAt + S5_CHECK_IN_WINDOW_MINUTES`. The default is 120 minutes and may be configured for the deployment. No-show reporting opens at that same cutoff. Confirm this timing with the team before the final merge.
+- S5 uses existing S2 events and the bookings and individual ticket codes issued by S4. Check-in acquires the Event guard (`inventoryVersion`), then the Booking guard (`stateVersion`), then updates the Ticket if still valid. Cancellation must follow the same Event → Booking → Ticket order. S4 supplies the ticket code to the attendee.
+- An attendee can rate an event after using at least one ticket on a confirmed booking. An attendee organizer report requires a relevant booking, including a cancelled booking for a cancelled event. A cancellation report records the user's allegation about notice because no notice history is stored. Reports have no automatic penalty.
+
+- No-show eligibility is per attendee/event: a confirmed booking with valid tickets is evidence, but any used ticket on any confirmed booking for the same attendee/event disqualifies a no-show. This matches the existing Flag uniqueness rule; team confirmation is pending.
+- S5 list endpoints accept page and limit and return pagination metadata.
+
+- Both modules use DashboardLayout and the organizer entry point composes all S2/S5 routes and navigation links.
