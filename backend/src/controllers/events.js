@@ -2,6 +2,7 @@ import { Event, TicketType } from '../models/index.js';
 import { HttpError } from '../utils/errors.js';
 import { assertObjectId, validateEventInput, validateTicketTypeInput, validateCancelInput } from '../utils/eventValidation.js';
 import * as events from '../services/events.js';
+import { parsePagination } from '../utils/pagination.js';
 
 // S2 organizer endpoints (O2 create, O3 ticket types, O4 edit/cancel).
 // Every route runs after authenticate + requireRole('organizer'), so
@@ -50,9 +51,18 @@ export async function createEvent(req, res) {
 
 // O2/O4: the organizer's own events, newest date first.
 export async function listMyEvents(req, res) {
-  const list = await Event.find({ organizerId: req.user._id }).sort({ startsAt: -1 });
-  const types = await TicketType.find({ eventId: { $in: list.map(e => e._id) } }).sort({ createdAt: 1 });
-  res.json({ events: list.map(e => eventResponse(e, types.filter(t => t.eventId.equals(e._id)))) });
+  const { page, limit } = parsePagination(req.query);
+  const list = await Event.find({ organizerId: req.user._id }).sort({ startsAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit + 1);
+  const hasMore = list.length > limit;
+  const rows = list.slice(0, limit);
+  const types = await TicketType.find({ eventId: { $in: rows.map(e => e._id) } }).sort({ createdAt: 1 });
+  const grouped = new Map();
+  for (const type of types) {
+    const key = String(type.eventId);
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(type);
+  }
+  res.json({ events: rows.map(e => eventResponse(e, grouped.get(String(e._id)) || [])), pagination: { page, limit, hasMore } });
 }
 
 export async function getMyEvent(req, res) {

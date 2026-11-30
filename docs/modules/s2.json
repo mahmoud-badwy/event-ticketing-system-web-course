@@ -87,7 +87,7 @@
           "Event management (organizer)"
         ],
         "summary": "List my events",
-        "description": "The organizer's own events (all statuses), newest date first, each with its ticket types. Requires an organizer token.",
+        "description": "Paginated organizer-owned events (all statuses), newest date first, each with ticket types. Requires an organizer token.",
         "security": [
           {
             "bearerAuth": []
@@ -106,8 +106,37 @@
                       "items": {
                         "$ref": "#/components/schemas/Event"
                       }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      }
                     }
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
                 }
               }
             }
@@ -142,7 +171,29 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       }
     },
     "/events/mine/{eventId}": {

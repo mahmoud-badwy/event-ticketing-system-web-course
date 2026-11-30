@@ -9,14 +9,17 @@ export default function MyEventsPage() {
   const { request } = useAuth();
   const [events, setEvents] = useState(null);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
 
   useEffect(() => {
     let active = true;
-    request('/events/mine')
-      .then(data => { if (active) setEvents(data.events); })
+    setError(''); setEvents(null);
+    request(`/events/mine?page=${page}`)
+      .then(data => { if (active) { setEvents(data.events); setHasMore(data.pagination.hasMore); } })
       .catch(err => { if (active) setError(err.message === 'Failed to fetch' ? 'Cannot reach the API. Check your connection.' : err.message); });
     return () => { active = false; };
-  }, []); // load once; request() is recreated on every AuthProvider render
+  }, [page, request]);
 
 
   return (
@@ -27,7 +30,7 @@ export default function MyEventsPage() {
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       {!error && events === null && <p role="status">Loading your events…</p>}
-      {events?.length === 0 && (
+      {page === 1 && events?.length === 0 && (
         <div className="account empty"><h2>No events yet</h2><p>Create your first event, add its ticket types, then publish it.</p><Link to="/events/new">Create your first event</Link></div>
       )}
       {events?.length > 0 && (
@@ -49,6 +52,8 @@ export default function MyEventsPage() {
           </table>
         </div>
       )}
+      {events && page > 1 && events.length === 0 && <p>No more events.</p>}
+      <div className="actions" aria-label="Event pages"><button disabled={page === 1 || !events} onClick={() => setPage(p => p - 1)}>Previous</button><span aria-live="polite">Page {page}</span><button disabled={!events || !hasMore} onClick={() => setPage(p => p + 1)}>Next</button></div>
     </EventsShell>
   );
 }

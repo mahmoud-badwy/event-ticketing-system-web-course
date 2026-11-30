@@ -24,8 +24,12 @@ export default function ManageEventPage() {
   }
 
   useEffect(() => {
-    load().catch(err => setLoadError(err.status === 404 || err.status === 400 ? 'Event not found.' : err.message));
-  }, [eventId]); // eslint-disable-line react-hooks/exhaustive-deps
+    let active = true;
+    setEvent(null); setLoadError('');
+    request(`/events/mine/${eventId}`).then(data => { if (active) setEvent(data.event); })
+      .catch(err => { if (active) setLoadError(err.status === 404 || err.status === 400 ? 'Event not found.' : err.message); });
+    return () => { active = false; };
+  }, [eventId, request]);
 
   async function act(action, success) {
     setError(''); setMessage(''); setBusy(true);
@@ -34,7 +38,7 @@ export default function ManageEventPage() {
     finally { setBusy(false); }
   }
 
-  const publish = () => act(() => request(`/events/${eventId}/publish`, { method: 'POST' }), () => 'Event published. Attendees can now find it.');
+  const publish = () => act(() => request(`/events/${eventId}/publish`, { method: 'POST' }), () => 'Event published.');
 
   async function cancel(e) {
     e.preventDefault();

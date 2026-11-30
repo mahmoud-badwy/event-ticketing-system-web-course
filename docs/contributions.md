@@ -7,3 +7,5 @@
 | S4 | A5 A6 O5 and capacity | Team-owned |
 | S5 | O6 O7 A7 A9 and QR bonus | Team-owned |
 Record real names and commit links after review; do not claim other members' work.
+
+S1 review follow-up on S2: shared dashboard/navigation, bounded listing, safe inventory rollback and additional tests; runtime verification pending.

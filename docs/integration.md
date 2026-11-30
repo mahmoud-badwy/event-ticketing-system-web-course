@@ -14,3 +14,5 @@
 - S4: every S2 change that touches inventory runs in a transaction that first increments Event.inventoryVersion. Booking transactions must do the same (guarded event write, then the conditional remainingQuantity update) so bookings serialize with S2 edits and cancellation. Organizer cancellation already cancels confirmed bookings, marks valid tickets cancelled and restores remainingQuantity once.
 
 - All eight models are now available from backend/src/models/index.js. Reuse them; do not redefine models. S1 initializes shared collections with npm run db:init. Feature owners must still enforce authorization, references and transactional lifecycle invariants.
+
+- Shared dashboard: all feature pages use DashboardLayout from shared/Portal.jsx; each portal supplies its complete routes and navigation links. Organizer event list accepts page and limit (default 1/20, max limit 100).

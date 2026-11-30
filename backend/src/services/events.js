@@ -96,7 +96,11 @@ export function cancelEvent(organizerId, eventId, reason) {
       );
       await Ticket.updateMany({ bookingId: { $in: bookingIds }, status: 'valid' }, { $set: { status: 'cancelled' } }, { session });
       for (const { _id, count } of released) {
-        await TicketType.updateOne({ _id }, { $inc: { remainingQuantity: count } }, { session });
+        const restored = await TicketType.updateOne(
+          { _id, eventId, $expr: { $lte: [{ $add: ['$remainingQuantity', count] }, '$capacity'] } },
+          { $inc: { remainingQuantity: count } }, { session }
+        );
+        if (restored.modifiedCount !== 1) throw new HttpError(409, 'Inventory is inconsistent; cancellation rolled back');
       }
     }
     return { event, cancelledBookings: bookingIds.length };
