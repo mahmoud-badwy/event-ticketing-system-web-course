@@ -1,0 +1,535 @@
+{
+  "paths": {
+    "/attendee/events": {
+      "get": {
+        "tags": [
+          "Attendee discovery (S3)"
+        ],
+        "summary": "List upcoming published events (A2) with search (A3) and filters (A4)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Text matched against title, venue and description (max 100 chars)",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Category slug (case-insensitive)",
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Earliest start date, inclusive (UTC, YYYY-MM-DD)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Latest start date, inclusive (UTC, YYYY-MM-DD)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/S3Page"
+          },
+          {
+            "$ref": "#/components/parameters/S3Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of events, soonest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DiscoveryEventCard"
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/S3Pagination"
+                    }
+                  },
+                  "required": [
+                    "events",
+                    "pagination"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/S3BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/S3Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/S3Forbidden"
+          }
+        },
+        "description": "Only published events that have not started yet. Unknown query parameters return 400."
+      }
+    },
+    "/attendee/events/categories": {
+      "get": {
+        "tags": [
+          "Attendee discovery (S3)"
+        ],
+        "summary": "Categories that currently have upcoming events",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sorted category slugs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/S3Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/S3Forbidden"
+          }
+        }
+      }
+    },
+    "/attendee/events/{eventId}": {
+      "get": {
+        "tags": [
+          "Attendee discovery (S3)"
+        ],
+        "summary": "Event details with ticket types (read-only)",
+        "description": "Only published events that have not started yet; anything else returns 404.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/S3EventId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "$ref": "#/components/schemas/DiscoveryEventDetail"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/S3BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/S3Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/S3Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/S3NotFound"
+          }
+        }
+      }
+    },
+    "/attendee/events/{eventId}/comments": {
+      "get": {
+        "tags": [
+          "Attendee discovery (S3)"
+        ],
+        "summary": "List the comments of an event, newest first (A8)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/S3EventId"
+          },
+          {
+            "$ref": "#/components/parameters/S3Page"
+          },
+          {
+            "$ref": "#/components/parameters/S3Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comments, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comments": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EventComment"
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/S3Pagination"
+                    }
+                  },
+                  "required": [
+                    "comments",
+                    "pagination"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/S3BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/S3Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/S3Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/S3NotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Attendee discovery (S3)"
+        ],
+        "summary": "Add a comment to an event (A8)",
+        "description": "The author is always the authenticated attendee. The body may only contain text.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/S3EventId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                }
+              },
+              "example": {
+                "text": "Great sound and a friendly crowd."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comment": {
+                      "$ref": "#/components/schemas/EventComment"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/S3BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/S3Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/S3Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/S3NotFound"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "S3EventId": {
+        "name": "eventId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{24}$"
+        }
+      },
+      "S3Page": {
+        "name": "page",
+        "in": "query",
+        "description": "Page number",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000,
+          "default": 1
+        }
+      },
+      "S3Limit": {
+        "name": "limit",
+        "in": "query",
+        "description": "Items per page",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      }
+    },
+    "responses": {
+      "S3BadRequest": {
+        "description": "Invalid input: bad id, date, page or limit, or an unknown field",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/S3Error"
+            }
+          }
+        }
+      },
+      "S3Unauthorized": {
+        "description": "Missing or invalid token",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/S3Error"
+            }
+          }
+        }
+      },
+      "S3Forbidden": {
+        "description": "Attendee accounts only",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/S3Error"
+            }
+          }
+        }
+      },
+      "S3NotFound": {
+        "description": "Event not found (missing, draft, cancelled or already started)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/S3Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "S3Error": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "DiscoveryEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "venue": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "organizer": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "DiscoveryEventCard": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DiscoveryEvent"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "fromPriceMinor": {
+                "type": "integer",
+                "nullable": true,
+                "description": "Lowest ticket price in piastres; null when no ticket types exist"
+              },
+              "available": {
+                "type": "integer",
+                "description": "Tickets remaining across all types"
+              }
+            }
+          }
+        ]
+      },
+      "DiscoveryEventDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DiscoveryEvent"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "description": {
+                "type": "string"
+              },
+              "ticketTypes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "priceMinor": {
+                      "type": "integer",
+                      "description": "Price in piastres (100 per EGP)"
+                    },
+                    "remainingQuantity": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "EventComment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "author": {
+            "type": "string",
+            "description": "Author's display name"
+          }
+        }
+      },
+      "S3Pagination": {
+        "type": "object",
+        "required": [
+          "page",
+          "limit",
+          "hasMore"
+        ],
+        "properties": {
+          "page": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

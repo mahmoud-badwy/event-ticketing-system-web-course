@@ -1,0 +1,72 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import request from 'supertest';
+import mongoose from 'mongoose';
+import { createApp } from '../src/app.js';
+import { Event } from '../src/models/index.js';
+
+const app = createApp({ jwtSecret: 'test-only-secret-at-least-32-characters', origins: [] });
+
+test('discovery endpoints need a token', async () => {
+  const url = '/api/attendee/events/507f1f77bcf86cd799439011';
+  await request(app).get('/api/attendee/events').expect(401);
+  await request(app).get('/api/attendee/events/categories').expect(401);
+  await request(app).get(url).expect(401);
+  await request(app).get(`${url}/comments`).expect(401);
+  await request(app).post(`${url}/comments`).send({ text: 'hi' }).expect(401);
+});
+
+test('real MongoDB: list, search, filter, detail and comments', { skip: !process.env.TEST_MONGODB_URI }, async () => {
+  await mongoose.connect(process.env.TEST_MONGODB_URI, { dbName: `eventline_test_${Date.now()}` });
+  try {
+    const fields = { name: 'Test user', password: 'password123' };
+    const organizer = (await request(app).post('/api/auth/organizer/register').send({ ...fields, email: 'org@example.com' }).expect(201)).body;
+    const attendee = (await request(app).post('/api/auth/attendee/register').send({ ...fields, email: 'att@example.com' }).expect(201)).body;
+    const as = user => ({ Authorization: `Bearer ${user.token}` });
+    const inDays = n => new Date(Date.now() + n * 86400000);
+    const base = { organizerId: organizer.user._id, description: 'A great evening', venue: 'Cairo Opera House', imageUrl: 'https://example.com/a.jpg' };
+    const jazz = await Event.create({ ...base, title: 'Jazz Night', category: 'music', startsAt: inDays(10), status: 'published' });
+    await Event.create({ ...base, title: 'Dev Summit', category: 'tech', startsAt: inDays(20), status: 'published' });
+    const draft = await Event.create({ ...base, title: 'Secret Draft', category: 'music', startsAt: inDays(10) });
+    await Event.create({ ...base, title: 'Cancelled Gig', category: 'music', startsAt: inDays(10), status: 'cancelled', cancelledAt: new Date() });
+    const old = await Event.collection.insertOne({ ...base, organizerId: new mongoose.Types.ObjectId(organizer.user._id), title: 'Old Show', category: 'music', startsAt: inDays(-5), status: 'published', createdAt: new Date(), updatedAt: new Date() });
+
+    await request(app).get('/api/attendee/events').set(as(organizer)).expect(403);
+    const all = await request(app).get('/api/attendee/events').set(as(attendee)).expect(200);
+    assert.deepEqual(all.body.events.map(e => e.title), ['Jazz Night', 'Dev Summit']);
+    assert.deepEqual(all.body.pagination, { page: 1, limit: 20, hasMore: false });
+    const first = await request(app).get('/api/attendee/events?limit=1').set(as(attendee)).expect(200);
+    assert.deepEqual(first.body.events.map(e => e.title), ['Jazz Night']);
+    assert.equal(first.body.pagination.hasMore, true);
+    const found = await request(app).get('/api/attendee/events?q=jazz').set(as(attendee)).expect(200);
+    assert.deepEqual(found.body.events.map(e => e.title), ['Jazz Night']);
+    const tech = await request(app).get('/api/attendee/events?category=TECH').set(as(attendee)).expect(200);
+    assert.deepEqual(tech.body.events.map(e => e.title), ['Dev Summit']);
+    const none = await request(app).get('/api/attendee/events?q=nothing-matches').set(as(attendee)).expect(200);
+    assert.deepEqual(none.body.events, []);
+    await request(app).get('/api/attendee/events?category[$ne]=x').set(as(attendee)).expect(400);
+    await request(app).get('/api/attendee/events?from=2026-02-31').set(as(attendee)).expect(400);
+    await request(app).get('/api/attendee/events?page=abc').set(as(attendee)).expect(400);
+    await request(app).get('/api/attendee/events?sort=price').set(as(attendee)).expect(400);
+    await request(app).get(`/api/attendee/events/${jazz._id}`).set(as(attendee)).expect(200);
+    await request(app).get(`/api/attendee/events/${draft._id}`).set(as(attendee)).expect(404);
+    await request(app).get(`/api/attendee/events/${old.insertedId}`).set(as(attendee)).expect(404);
+    await request(app).get(`/api/attendee/events/${old.insertedId}/comments`).set(as(attendee)).expect(404);
+
+    const url = `/api/attendee/events/${jazz._id}/comments`;
+    await request(app).post(url).set(as(attendee)).send({ text: '   ' }).expect(400);
+    await request(app).post(url).set(as(attendee)).send({ text: 'hi', authorId: organizer.user._id }).expect(400);
+    await request(app).post(url).set(as(organizer)).send({ text: 'hi' }).expect(403);
+    const created = await request(app).post(url).set(as(attendee)).send({ text: 'Amazing band' }).expect(201);
+    assert.equal(created.body.comment.author, 'Test user');
+    await request(app).post(url).set(as(attendee)).send({ text: 'Second comment' }).expect(201);
+    const listed = await request(app).get(url).set(as(attendee)).expect(200);
+    assert.deepEqual(listed.body.comments.map(c => c.text), ['Second comment', 'Amazing band']);
+    const paged = await request(app).get(`${url}?limit=1&page=2`).set(as(attendee)).expect(200);
+    assert.deepEqual(paged.body.comments.map(c => c.text), ['Amazing band']);
+    assert.equal(paged.body.pagination.hasMore, false);
+  } finally {
+    await mongoose.connection.dropDatabase();
+    await mongoose.disconnect();
+  }
+});

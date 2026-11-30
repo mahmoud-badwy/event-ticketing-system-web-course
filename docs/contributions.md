@@ -3,7 +3,7 @@
 |---|---|---|
 | S1 | MERN setup, O1, A1, auth, docs merge tooling, deployment setup | S1 source supplied; live deployment and final integration pending |
 | S2 | O2 O3 O4: organizer event API (/api/events: create, list/get own, edit, publish, cancel with booking release) and ticket types (add/edit/delete); validation, transactions, tests, organizer pages (My events, Create event, Manage event), docs/modules/s2.json | Implemented on feature/s2-event-management; awaiting PR review. DB integration test needs a dedicated test database |
-| S3 | A2 A3 A4 A8 and AI summary | Team-owned |
+| S3 | A2 A3 A4 A8: attendee discovery API (/api/attendee/events: list upcoming events with search, category and date filters, categories, event details) and comments (list, add); validation, tests, attendee pages (Browse events with filters, event details, comments), docs/modules/s3.json. AI summary not included | Implemented on feature/s3-discovery-comments; awaiting PR review. DB integration test runs in CI |
 | S4 | A5 A6 O5 and capacity | Team-owned |
 | S5 | O6 O7 A7 A9, manual check-in, ratings and private reports | Implemented on feature/s5-check-in-feedback; verification pending; QR optional |
 Record real names and commit links after review; do not claim other members' work.
