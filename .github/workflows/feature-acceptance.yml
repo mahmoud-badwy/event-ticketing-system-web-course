@@ -45,6 +45,20 @@ jobs:
           grep -q '^# skipped 0$' "$RUNNER_TEMP/test-results.txt"
       - name: Build both portals
         run: npm run build
+      - name: Install isolated browser test tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/eventline-browser" --no-save --no-package-lock playwright@1.51.1
+          "$RUNNER_TEMP/eventline-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify browser flows and responsive layouts
+        run: |
+          PLAYWRIGHT_PACKAGE_PATH="$RUNNER_TEMP/eventline-browser/node_modules/playwright" BROWSER_EVIDENCE_DIR="$RUNNER_TEMP/browser-evidence" node scripts/browser-smoke.mjs
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-evidence
+          path: ${{ runner.temp }}/browser-evidence
+          if-no-files-found: warn
       - name: Verify generated documentation
         run: |
           npm run docs:merge
