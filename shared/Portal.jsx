@@ -25,9 +25,17 @@ function AuthForm({ register }) {
   <button className="primary" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'}</button></form><p className="switch">{register ? 'Already have an account?' : 'New to Eventline?'} <Link to={register ? '/login' : '/signup'}>{register ? 'Sign in' : 'Create account'}</Link></p></div></section></main>;
 }
 export function ProtectedRoute({ children }) { const { user, loading } = useAuth(); return loading ? <main className="center">Restoring session…</main> : user ? children : <Navigate to="/login" replace />; }
-function Dashboard() {
-  const { user, logout, role } = useAuth();
-  return <main className="dashboard"><header><div className="brand">◈ Eventline <span>{role}</span></div><button onClick={logout}>Sign out</button></header><section><p className="eyebrow">ACCOUNT READY</p><h1>Welcome, {user.name}.</h1><p>Your {role} account is authenticated. This workspace is ready for the next team modules.</p><div className="account"><h2>Account details</h2><dl><dt>Name</dt><dd>{user.name}</dd><dt>Email</dt><dd>{user.email}</dd><dt>Role</dt><dd>{user.role}</dd></dl></div><h2>Upcoming modules</h2><div className="modules">{(role === 'organizer' ? ['Event management · S2', 'Bookings · S4', 'Check-in & flags · S5'] : ['Event discovery · S3', 'Bookings · S4', 'Ratings & flags · S5']).map(m => <div key={m}>{m}<small>Not implemented in S1</small></div>)}</div></section></main>;
+export function PortalNav({ links = [] }) {
+  return links.length ? (
+    <nav className="portal-nav" aria-label="Main">
+      {links.map(link => <Link key={link.to} to={link.to}>{link.label}</Link>)}
+    </nav>
+  ) : null;
 }
-function PortalRoutes() { const { loading } = useAuth(); if (loading) return <main className="center">Restoring session…</main>; return <Routes><Route path="/" element={<Navigate to="/dashboard" replace />} /><Route path="/login" element={<AuthForm key="login" register={false} />} /><Route path="/signup" element={<AuthForm key="signup" register />} /><Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} /><Route path="*" element={<Navigate to="/" replace />} /></Routes>; }
-export default function Portal({ role, baseUrl }) { return <BrowserRouter><AuthProvider role={role} baseUrl={baseUrl}><PortalRoutes /></AuthProvider></BrowserRouter>; }
+
+function Dashboard({ links }) {
+  const { user, logout, role } = useAuth();
+  return <main className="dashboard"><header><div className="brand">◈ Eventline <span>{role}</span></div><div className="portal-actions"><PortalNav links={links} /><button onClick={logout}>Sign out</button></div></header><section><p className="eyebrow">ACCOUNT READY</p><h1>Welcome, {user.name}.</h1><p>Your {role} account is authenticated. This workspace is ready for the next team modules.</p><div className="account"><h2>Account details</h2><dl><dt>Name</dt><dd>{user.name}</dd><dt>Email</dt><dd>{user.email}</dd><dt>Role</dt><dd>{user.role}</dd></dl></div><h2>Upcoming modules</h2><div className="modules">{(role === 'organizer' ? ['Event management · S2', 'Bookings · S4'] : ['Event discovery · S3', 'Bookings · S4']).map(m => <div key={m}>{m}<small>Not implemented in S1</small></div>)}</div></section></main>;
+}
+function PortalRoutes({ routes, links }) { const { loading } = useAuth(); if (loading) return <main className="center">Restoring session…</main>; return <Routes><Route path="/" element={<Navigate to="/dashboard" replace />} /><Route path="/login" element={<AuthForm key="login" register={false} />} /><Route path="/signup" element={<AuthForm key="signup" register />} /><Route path="/dashboard" element={<ProtectedRoute><Dashboard links={links} /></ProtectedRoute>} />{routes.map(route => <Route key={route.path} path={route.path} element={<ProtectedRoute>{route.element}</ProtectedRoute>} />)}<Route path="*" element={<Navigate to="/" replace />} /></Routes>; }
+export default function Portal({ role, baseUrl, routes = [], links = [] }) { return <BrowserRouter><AuthProvider role={role} baseUrl={baseUrl}><PortalRoutes routes={routes} links={links} /></AuthProvider></BrowserRouter>; }

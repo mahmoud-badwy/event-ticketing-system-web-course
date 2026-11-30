@@ -5,5 +5,5 @@
 | S2 | O2 O3 O4 | Team-owned |
 | S3 | A2 A3 A4 A8 and AI summary | Team-owned |
 | S4 | A5 A6 O5 and capacity | Team-owned |
-| S5 | O6 O7 A7 A9 and QR bonus | Team-owned |
+| S5 | O6 O7 A7 A9, manual check-in, ratings and private reports | Implemented. QR remains optional. |
 Record real names and commit links after review; do not claim other members' work.

@@ -4,9 +4,16 @@
 - Mount each feature router before the 404 handler in backend/src/app.js.
 - Add React routes in shared/Portal.jsx or split role-specific route components. Use `useAuth().request('/events')` for authenticated API calls; it attaches bearer tokens and signs out on 401. Wrap private routes with ProtectedRoute. Keep attendee and organizer pages role-specific.
 - Accounts have globally unique normalized emails and exactly one immutable role. Use different emails to test both portals. JWT expiry is one hour, sessionStorage survives reload in the same tab; sign out removes the client token but does not revoke an already issued JWT.
-- S2: event/ticket type models and management; S3: discovery/comments/AI; S4: bookings/capacity; S5: check-in/ratings/flags. No feature endpoints for these modules are claimed yet.
+- S2: event/ticket type models and management; S3: discovery/comments/AI; S4: bookings/capacity; S5: check-in/ratings/flags. S5 endpoints are documented in the S5 OpenAPI module. The other module implementations depend on the team branch.
 - Before final merge: run docs:merge, review the diagram and API contract, resolve collisions, run full team integration tests, deploy, update URLs and contributions.
 
 - Review the [full database design](proposed-team-schema.md) before implementing S2–S5; proposed lifecycle decisions require team agreement.
 
 - All eight models are now available from backend/src/models/index.js. Reuse them; do not redefine models. S1 initializes shared collections with npm run db:init. Feature owners must still enforce authorization, references and transactional lifecycle invariants.
+
+## S5 integration
+
+- The organizer uses `/check-in` and the attendee uses `/feedback` in their respective portals. S5 API routes are under `/api/s5`.
+- Manual check-in opens at `Event.startsAt` and closes at `startsAt + S5_CHECK_IN_WINDOW_MINUTES`. The default is 120 minutes and may be configured for the deployment. No-show reporting opens at that same cutoff. Confirm this timing with the team before the final merge.
+- S5 uses existing S2 events and the bookings and individual ticket codes issued by S4. Check-in acquires the Event guard (`inventoryVersion`), then the Booking guard (`stateVersion`), then updates the Ticket if still valid. Cancellation must follow the same Event → Booking → Ticket order. S4 supplies the ticket code to the attendee.
+- An attendee can rate an event after using at least one ticket on a confirmed booking. An attendee organizer report requires a relevant booking, including a cancelled booking for a cancelled event. A cancellation report records the user's allegation about notice because no notice history is stored. Reports have no automatic penalty.

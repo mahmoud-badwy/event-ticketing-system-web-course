@@ -5,12 +5,20 @@ import swaggerUi from 'swagger-ui-express';
 import mongoose from 'mongoose';
 import { readFileSync } from 'node:fs';
 import authRoutes from './routes/auth.js';
+import s5Routes from './routes/s5.js';
+import { DEFAULT_CHECK_IN_WINDOW_MINUTES } from './services/s5.js';
 import { errorHandler } from './middleware/error.js';
 import { HttpError } from './utils/errors.js';
-export function createApp({ jwtSecret, origins = [], trustProxy = false }) {
+export function createApp({
+  jwtSecret, origins = [], trustProxy = false, checkInWindowMinutes = DEFAULT_CHECK_IN_WINDOW_MINUTES
+}) {
   if (!jwtSecret || jwtSecret.length < 32) throw new Error('JWT_SECRET must be at least 32 characters');
   const app = express();
   app.locals.jwtSecret = jwtSecret;
+  if (!Number.isSafeInteger(checkInWindowMinutes) || checkInWindowMinutes < 1 || checkInWindowMinutes > 1440) {
+    throw new Error('S5_CHECK_IN_WINDOW_MINUTES must be a whole number from 1 to 1440');
+  }
+  app.locals.checkInWindowMinutes = checkInWindowMinutes;
   app.set('trust proxy', trustProxy);
   app.use(helmet({ contentSecurityPolicy: false }));
   app.use(cors({ origin: (origin, cb) => !origin || origins.includes(origin) ? cb(null, true) : cb(new HttpError(403, 'Origin not allowed')) }));
@@ -20,6 +28,7 @@ export function createApp({ jwtSecret, origins = [], trustProxy = false }) {
   app.get('/api/openapi.json', (req, res) => res.json(spec));
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(spec));
   app.use('/api/auth', authRoutes);
+  app.use('/api/s5', s5Routes);
   // S2–S5: mount feature routers here before the 404 handler.
   app.use((req, res, next) => next(new HttpError(404, 'Route not found')));
   app.use(errorHandler);
