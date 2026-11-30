@@ -29,10 +29,16 @@ async function lockConfirmedBooking(bookingId, eventId, session) {
   return booking;
 }
 
-export async function organizerEvents(organizerId, minutes) {
+function paginate(rows, { page, limit }) {
+  return { rows: rows.slice(0, limit), pagination: { page, limit, hasMore: rows.length > limit } };
+}
+
+export async function organizerEvents(organizerId, minutes, paging) {
+  const { page, limit } = paging;
   const events = await Event.find({ organizerId, status: 'published' }, eventFields)
-    .sort({ startsAt: -1 }).lean();
-  return events.map(event => ({ ...publicEvent(event), checkInEndsAt: endTime(event, minutes) }));
+    .sort({ startsAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit + 1).lean();
+  const result = paginate(events, paging);
+  return { events: result.rows.map(event => ({ ...publicEvent(event), checkInEndsAt: endTime(event, minutes) })), pagination: result.pagination };
 }
 
 export function checkIn({ eventId, organizerId, code, minutes }) {
@@ -63,25 +69,35 @@ function requireAfterCutoff(event, minutes) {
   }
 }
 
-export async function noShowCandidates({ eventId, organizerId, minutes }) {
+// No-show is per attendee/event, matching the existing Flag unique index.
+export async function noShowCandidates({ eventId, organizerId, minutes, paging }) {
   const event = await Event.findOne({ _id: eventId, organizerId, status: 'published' });
   if (!event) throw new HttpError(404, 'Published event not found');
   requireAfterCutoff(event, minutes);
-
-  const bookings = await Booking.find({ eventId, status: 'confirmed' }, 'attendeeId')
-    .populate({ path: 'attendeeId', select: 'name', match: { role: 'attendee' } }).sort({ createdAt: -1 }).lean();
-  const bookingIds = bookings.map(booking => booking._id);
-  const [validIds, usedIds, targets] = await Promise.all([
-    Ticket.distinct('bookingId', { bookingId: { $in: bookingIds }, status: 'valid' }),
-    Ticket.distinct('bookingId', { bookingId: { $in: bookingIds }, status: 'used' }),
-    Flag.distinct('targetId', { eventId, reporterId: organizerId, reason: 'no_show' })
+  const { page, limit } = paging;
+  const rows = await Booking.aggregate([
+    { $match: { eventId: event._id, status: 'confirmed' } },
+    { $lookup: { from: 'tickets', localField: '_id', foreignField: 'bookingId', pipeline: [
+      { $match: { status: { $in: ['valid', 'used'] } } },
+      { $group: { _id: null, valid: { $sum: { $cond: [{ $eq: ['$status', 'valid'] }, 1, 0] } }, used: { $sum: { $cond: [{ $eq: ['$status', 'used'] }, 1, 0] } } } }
+    ], as: 'ticketStats' } },
+    { $set: { stats: { $arrayElemAt: ['$ticketStats', 0] } } },
+    { $sort: { 'stats.valid': -1, createdAt: -1, _id: -1 } },
+    { $group: { _id: '$attendeeId', bookingId: { $first: '$_id' }, valid: { $sum: '$stats.valid' }, used: { $sum: '$stats.used' } } },
+    { $match: { valid: { $gt: 0 }, used: 0 } },
+    { $lookup: { from: 'flags', localField: '_id', foreignField: 'targetId', pipeline: [
+      { $match: { eventId: event._id, reporterId: new mongoose.Types.ObjectId(String(organizerId)), reason: 'no_show' } }, { $limit: 1 }
+    ], as: 'reports' } },
+    { $match: { 'reports.0': { $exists: false } } },
+    { $lookup: { from: 'users', localField: '_id', foreignField: '_id', pipeline: [
+      { $match: { role: 'attendee' } }, { $project: { name: 1 } }
+    ], as: 'attendee' } },
+    { $unwind: '$attendee' },
+    { $sort: { _id: 1 } }, { $skip: (page - 1) * limit }, { $limit: limit + 1 },
+    { $project: { _id: 0, id: '$bookingId', attendeeName: '$attendee.name' } }
   ]);
-  const valid = new Set(validIds.map(String));
-  const used = new Set(usedIds.map(String));
-  const reported = new Set(targets.map(String));
-  return bookings.filter(booking => booking.attendeeId && valid.has(String(booking._id))
-    && !used.has(String(booking._id)) && !reported.has(String(booking.attendeeId._id)))
-    .map(booking => ({ id: booking._id, attendeeName: booking.attendeeId.name }));
+  const result = paginate(rows, paging);
+  return { bookings: result.rows, pagination: result.pagination };
 }
 
 function flagReceipt(flag) {
@@ -106,7 +122,8 @@ export function reportNoShow({ eventId, organizerId, bookingId, details, minutes
       throw new HttpError(404, 'Booking not found for this event');
     }
     const booking = await lockConfirmedBooking(bookingId, eventId, session);
-    if (await Ticket.exists({ bookingId, status: 'used' }).session(session)
+    const attendeeBookings = await Booking.find({ eventId, attendeeId: booking.attendeeId, status: 'confirmed' }).distinct('_id').session(session);
+    if (await Ticket.exists({ bookingId: { $in: attendeeBookings }, status: 'used' }).session(session)
       || !await Ticket.exists({ bookingId, status: 'valid' }).session(session)) {
       throw new HttpError(409, 'Booking is not eligible for a no-show report');
     }
@@ -131,25 +148,39 @@ function summarizeRatings(eventIds) {
   ]);
 }
 
-export async function attendeeEvents(attendeeId) {
-  const bookings = await Booking.find({ attendeeId }, 'eventId status').lean();
-  const ids = new Map(bookings.map(booking => [String(booking.eventId), booking.eventId]));
-  const eventIds = [...ids.values()];
-  const confirmed = bookings.filter(booking => booking.status === 'confirmed');
-  const [events, usedIds, ownRatings, summaries, flags] = await Promise.all([
-    Event.find({ _id: { $in: eventIds } }, eventFields).sort({ startsAt: -1 }).lean(),
-    Ticket.distinct('bookingId', { bookingId: { $in: confirmed.map(booking => booking._id) }, status: 'used' }),
+export async function attendeeEvents(attendeeId, paging) {
+  const { page, limit } = paging;
+  const ownerId = new mongoose.Types.ObjectId(String(attendeeId));
+  const rows = await Booking.aggregate([
+    { $match: { attendeeId: ownerId } },
+    { $group: { _id: '$eventId' } },
+    { $lookup: { from: 'events', localField: '_id', foreignField: '_id', as: 'event' } },
+    { $unwind: '$event' },
+    { $replaceRoot: { newRoot: '$event' } },
+    { $sort: { startsAt: -1, _id: -1 } }, { $skip: (page - 1) * limit }, { $limit: limit + 1 },
+    { $project: { title: 1, startsAt: 1, status: 1, organizerId: 1 } }
+  ]);
+  const result = paginate(rows, paging);
+  const events = result.rows;
+  const eventIds = events.map(event => event._id);
+  const [attendedRows, ownRatings, summaries, flags] = await Promise.all([
+    Booking.aggregate([
+      { $match: { attendeeId: ownerId, eventId: { $in: eventIds }, status: 'confirmed' } },
+      { $lookup: { from: 'tickets', localField: '_id', foreignField: 'bookingId', pipeline: [
+        { $match: { status: 'used' } }, { $limit: 1 }, { $project: { _id: 1 } }
+      ], as: 'usedTickets' } },
+      { $match: { 'usedTickets.0': { $exists: true } } },
+      { $group: { _id: '$eventId' } }
+    ]),
     Rating.find({ eventId: { $in: eventIds }, attendeeId }, 'eventId score').lean(),
     summarizeRatings(eventIds),
     Flag.find({ eventId: { $in: eventIds }, reporterId: attendeeId }, 'eventId reason').lean()
   ]);
-  const used = new Set(usedIds.map(String));
-  const attended = new Set(confirmed.filter(booking => used.has(String(booking._id)))
-    .map(booking => String(booking.eventId)));
+  const attended = new Set(attendedRows.map(row => String(row._id)));
   const scores = new Map(ownRatings.map(rating => [String(rating.eventId), rating.score]));
   const stats = new Map(summaries.map(summary => [String(summary._id), ratingSummary([summary])]));
   const reported = new Set(flags.map(flag => `${flag.eventId}:${flag.reason}`));
-  return events.map(event => {
+  return { events: events.map(event => {
     const id = String(event._id);
     const reasons = event.status === 'cancelled'
       ? ['cancelled_without_notice', 'misrepresentation'] : ['misrepresentation'];
@@ -160,7 +191,7 @@ export async function attendeeEvents(attendeeId) {
       ratings: stats.get(id) ?? ratingSummary([]),
       reportReasons: reasons.filter(reason => !reported.has(`${id}:${reason}`))
     };
-  });
+  }), pagination: result.pagination };
 }
 
 export async function rateEvent({ eventId, attendeeId, score }) {

@@ -17,3 +17,6 @@
 - Manual check-in opens at `Event.startsAt` and closes at `startsAt + S5_CHECK_IN_WINDOW_MINUTES`. The default is 120 minutes and may be configured for the deployment. No-show reporting opens at that same cutoff. Confirm this timing with the team before the final merge.
 - S5 uses existing S2 events and the bookings and individual ticket codes issued by S4. Check-in acquires the Event guard (`inventoryVersion`), then the Booking guard (`stateVersion`), then updates the Ticket if still valid. Cancellation must follow the same Event → Booking → Ticket order. S4 supplies the ticket code to the attendee.
 - An attendee can rate an event after using at least one ticket on a confirmed booking. An attendee organizer report requires a relevant booking, including a cancelled booking for a cancelled event. A cancellation report records the user's allegation about notice because no notice history is stored. Reports have no automatic penalty.
+
+- No-show eligibility is per attendee/event: a confirmed booking with valid tickets is evidence, but any used ticket on any confirmed booking for the same attendee/event disqualifies a no-show. This matches the existing Flag uniqueness rule; team confirmation is pending.
+- S5 list endpoints accept page and limit and return pagination metadata.

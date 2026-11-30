@@ -1,5 +1,6 @@
 import { HttpError } from '../utils/errors.js';
 import * as service from '../services/s5.js';
+import { parsePagination } from '../utils/pagination.js';
 
 const idPattern = /^[\da-f]{24}$/i;
 const codePattern = /^[\da-f]{64}$/i;
@@ -33,7 +34,7 @@ const eventId = req => objectId(req.params.eventId, 'event ID');
 const minutes = req => req.app.locals.checkInWindowMinutes;
 
 export async function listOrganizerEvents(req, res) {
-  res.json({ events: await service.organizerEvents(req.user._id, minutes(req)) });
+  res.json(await service.organizerEvents(req.user._id, minutes(req), parsePagination(req.query)));
 }
 
 export async function checkIn(req, res) {
@@ -47,9 +48,9 @@ export async function checkIn(req, res) {
 }
 
 export async function listNoShows(req, res) {
-  res.json({ bookings: await service.noShowCandidates({
-    eventId: eventId(req), organizerId: req.user._id, minutes: minutes(req)
-  }) });
+  res.json(await service.noShowCandidates({
+    eventId: eventId(req), organizerId: req.user._id, minutes: minutes(req), paging: parsePagination(req.query)
+  }));
 }
 
 export async function reportNoShow(req, res) {
@@ -61,7 +62,7 @@ export async function reportNoShow(req, res) {
 }
 
 export async function listAttendeeEvents(req, res) {
-  res.json({ events: await service.attendeeEvents(req.user._id) });
+  res.json(await service.attendeeEvents(req.user._id, parsePagination(req.query)));
 }
 
 export async function rateEvent(req, res) {

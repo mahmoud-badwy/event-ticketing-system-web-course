@@ -78,6 +78,7 @@ test('S5 integration with MongoDB transactions', { skip: !process.env.TEST_MONGO
   const foreignOrder = await issue(foreign, second);
   const oldOrder = await issue(old, attendee);
   const partial = await issue(old, second, ['valid', 'used']);
+  const unusedSecondBooking = await issue(old, second, ['valid']);
   const cancelledOrder = await issue(cancelled, attendee, ['cancelled'], 'cancelled');
   const liveCancelled = await issue(live, attendee, ['cancelled'], 'cancelled');
 
@@ -98,8 +99,11 @@ test('S5 integration with MongoDB transactions', { skip: !process.env.TEST_MONGO
     await authenticated(app.get(`${prefix}/attendee/events`), host).expect(403);
     await authenticated(app.get(`${prefix}/organizer/events`), host).expect(200).expect(({ body }) => {
       assert.equal(body.events.length, 3);
+      assert.deepEqual(body.pagination, { page: 1, limit: 20, hasMore: false });
       assert(!body.events.some(item => item.id === String(foreign._id)));
     });
+    await authenticated(app.get(`${prefix}/organizer/events?limit=1`), host).expect(200).expect(({body}) => { assert.equal(body.events.length, 1); assert.equal(body.pagination.hasMore, true); });
+    await authenticated(app.get(`${prefix}/attendee/events?limit=101`), attendee).expect(400);
     await check(live, 'invalid').expect(400);
     await check(live, liveOrder.tickets[0].code, otherHost).expect(404);
     await check(live, foreignOrder.tickets[0].code).expect(404);
@@ -141,6 +145,7 @@ test('S5 integration with MongoDB transactions', { skip: !process.env.TEST_MONGO
       if (await Ticket.exists({ bookingId, status: 'used' }).session(session)) return false;
       await Booking.updateOne({ _id: bookingId }, { $set: { status: 'cancelled', cancelledAt: new Date() } }, { session });
       await Ticket.updateOne({ bookingId, status: 'valid' }, { $set: { status: 'cancelled' } }, { session });
+      await TicketType.updateOne({ _id: order.type._id, remainingQuantity: { $lt: order.type.capacity } }, { $inc: { remainingQuantity: 1 } }, { session });
       return true;
     });
     const [cancelledFirst, result] = await Promise.all([cancel, check(live, order.tickets[0].code)]);
@@ -148,6 +153,9 @@ test('S5 integration with MongoDB transactions', { skip: !process.env.TEST_MONGO
     const stored = await Ticket.findById(order.tickets[0]._id);
     assert.equal(stored.status, cancelledFirst ? 'cancelled' : 'used');
     assert.equal((await Booking.findById(bookingId)).status, cancelledFirst ? 'cancelled' : 'confirmed');
+    const type = await TicketType.findById(order.type._id);
+    const allocated = await Ticket.countDocuments({ ticketTypeId: type._id, status: { $in: ['valid', 'used'] } });
+    assert.equal(type.remainingQuantity + allocated, type.capacity);
   });
 
   await t.test('attendee sees own bookings and can create and edit one rating', async () => {
@@ -167,13 +175,14 @@ test('S5 integration with MongoDB transactions', { skip: !process.env.TEST_MONGO
     const candidates = eventRow => authenticated(app.get(`${organize(eventRow)}/no-shows`), host);
     await candidates(live).expect(409);
     await candidates(foreign).expect(404);
-    await candidates(old).expect(200, { bookings: [{ id: String(oldOrder.booking._id), attendeeName: attendee.name }] });
+    await candidates(old).expect(200, { bookings: [{ id: String(oldOrder.booking._id), attendeeName: attendee.name }], pagination: { page: 1, limit: 20, hasMore: false } });
     await noShow(old, partial).expect(409);
+    await noShow(old, unusedSecondBooking).expect(409); // attended another booking for this same event
     await noShow(old, cancelledOrder).expect(404);
     await noShow(live, liveOrder).expect(409);
     await noShow(old, oldOrder).expect(201);
     await noShow(old, oldOrder).expect(409);
-    await candidates(old).expect(200, { bookings: [] });
+    await candidates(old).expect(200, { bookings: [], pagination: { page: 1, limit: 20, hasMore: false } });
     const stored = await Flag.findOne({ reason: 'no_show' });
     assert.equal(String(stored.targetId), String(attendee._id));
     assert.equal(String(stored.bookingId), String(oldOrder.booking._id));

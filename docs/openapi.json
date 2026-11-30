@@ -779,7 +779,8 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "events"
+                    "events",
+                    "pagination"
                   ],
                   "properties": {
                     "events": {
@@ -787,8 +788,37 @@
                       "items": {
                         "$ref": "#/components/schemas/S5OrganizerEvent"
                       }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      }
                     }
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pagination input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
                 }
               }
             }
@@ -813,7 +843,29 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       }
     },
     "/s5/organizer/events/{eventId}/check-in": {
@@ -949,7 +1001,7 @@
           "S5"
         ],
         "summary": "List bookings eligible for a no-show report",
-        "description": "Organizer only. Available after the check-in window for the owner. Requires a confirmed booking with valid tickets and zero used tickets.",
+        "description": "Organizer only, after the check-in cutoff. One representative confirmed booking per attendee/event, valid tickets required and no used ticket across any of that attendee's confirmed bookings for the event. Paginated.",
         "security": [
           {
             "bearerAuth": []
@@ -963,13 +1015,33 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "bookings"
+                    "bookings",
+                    "pagination"
                   ],
                   "properties": {
                     "bookings": {
                       "type": "array",
                       "items": {
                         "$ref": "#/components/schemas/S5NoShowBooking"
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
                       }
                     }
                   }
@@ -1038,6 +1110,26 @@
               "type": "string",
               "pattern": "^[a-fA-F0-9]{24}$"
             }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
           }
         ]
       }
@@ -1048,7 +1140,7 @@
           "S5"
         ],
         "summary": "Submit a private no-show report",
-        "description": "Organizer only. Targets the attendee associated with the eligible booking. The same reason can only be reported once per event, reporter and target.",
+        "description": "Organizer only, after the check-in cutoff. Selected confirmed booking must have valid tickets; attendee must have no used tickets across all confirmed bookings for this event. One private report per attendee/event.",
         "security": [
           {
             "bearerAuth": []
@@ -1181,7 +1273,8 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "events"
+                    "events",
+                    "pagination"
                   ],
                   "properties": {
                     "events": {
@@ -1189,8 +1282,37 @@
                       "items": {
                         "$ref": "#/components/schemas/S5AttendeeEvent"
                       }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      }
                     }
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pagination input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S5Error"
                 }
               }
             }
@@ -1215,7 +1337,29 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
       }
     },
     "/s5/attendee/events/{eventId}/rating": {
