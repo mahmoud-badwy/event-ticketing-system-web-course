@@ -4,12 +4,18 @@
 - Mount each feature router before the 404 handler in backend/src/app.js.
 - Add React routes in shared/Portal.jsx or split role-specific route components. Use `useAuth().request('/events')` for authenticated API calls; it attaches bearer tokens and signs out on 401. Wrap private routes with ProtectedRoute. Keep attendee and organizer pages role-specific.
 - Accounts have globally unique normalized emails and exactly one immutable role. Use different emails to test both portals. JWT expiry is one hour, sessionStorage survives reload in the same tab; sign out removes the client token but does not revoke an already issued JWT.
-- S2: event/ticket type models and management; S3: discovery/comments/AI; S4: bookings/capacity; S5: check-in/ratings/flags. S5 endpoints are documented in the S5 OpenAPI module. The other module implementations depend on the team branch.
+- S2: event/ticket type models and management; S3: discovery/comments/AI; S4: bookings/capacity; S5: check-in/ratings/flags. S2 and S5 endpoints are implemented (below); no S3/S4 feature endpoints are claimed yet.
 - Before final merge: run docs:merge, review the diagram and API contract, resolve collisions, run full team integration tests, deploy, update URLs and contributions.
 
 - Review the [full database design](proposed-team-schema.md) before implementing S2–S5; proposed lifecycle decisions require team agreement.
 
+- S2 (event management) is mounted at /api/events with organizer-only routes: POST /, GET /mine, GET /mine/:eventId, PATCH /:eventId, POST /:eventId/publish, POST /:eventId/cancel, POST|PATCH|DELETE /:eventId/ticket-types[/:ticketTypeId]. Auth middleware is per route, so S3 may add public GET /api/events and GET /api/events/:eventId; mount S2 before S3 so /events/mine is not read as an event id. Attendee discovery must show only status published with startsAt in the future.
+- S2 policies used (from proposed-team-schema.md): events start as draft; publish needs ≥1 ticket type; capacity is per ticket type; capacity can grow or shrink but never below sold; date/venue lock after first sale; cancelled or started events cannot change; ticket types with bookings cannot be deleted. Category is free text stored lowercase until S2/S3 agree a list. Image is an http(s) URL (no upload service agreed yet).
+- S4: every S2 change that touches inventory runs in a transaction that first increments Event.inventoryVersion. Booking transactions must do the same (guarded event write, then the conditional remainingQuantity update) so bookings serialize with S2 edits and cancellation. Organizer cancellation already cancels confirmed bookings, marks valid tickets cancelled and restores remainingQuantity once.
+
 - All eight models are now available from backend/src/models/index.js. Reuse them; do not redefine models. S1 initializes shared collections with npm run db:init. Feature owners must still enforce authorization, references and transactional lifecycle invariants.
+
+- Shared dashboard: all feature pages use DashboardLayout from shared/Portal.jsx; each portal supplies its complete routes and navigation links. Organizer event list accepts page and limit (default 1/20, max limit 100).
 
 ## S5 integration
 
@@ -20,3 +26,5 @@
 
 - No-show eligibility is per attendee/event: a confirmed booking with valid tickets is evidence, but any used ticket on any confirmed booking for the same attendee/event disqualifies a no-show. This matches the existing Flag uniqueness rule; team confirmation is pending.
 - S5 list endpoints accept page and limit and return pagination metadata.
+
+- Both modules use DashboardLayout and the organizer entry point composes all S2/S5 routes and navigation links.

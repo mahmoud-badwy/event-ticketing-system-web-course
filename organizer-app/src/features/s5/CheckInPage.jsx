@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../../shared/AuthContext.jsx';
-import FeaturePage, { Feedback, formatEventTime } from '../../../../shared/s5/FeaturePage.jsx';
+import FeaturePage, { Feedback, formatEventTime, PageControls } from '../../../../shared/s5/FeaturePage.jsx';
 
 function CheckInForm({ path }) {
   const { request } = useAuth();
@@ -30,7 +30,7 @@ function CheckInForm({ path }) {
     <div className="account">
       <h2>Check in a ticket</h2>
       <form onSubmit={submit}>
-        <label>Ticket code<input name="code" required autoComplete="off" spellCheck={false} /></label>
+        <label>Ticket code<input name="code" required minLength={64} maxLength={64} autoComplete="off" spellCheck={false} /></label>
         <button className="primary" disabled={busy}>{busy ? 'Checking in…' : 'Check in'}</button>
       </form>
       <Feedback error={error} notice={notice} />
@@ -46,18 +46,23 @@ function NoShowReports({ path, endsAt }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  async function load() {
-    const result = await request(`${path}/no-shows`);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+
+  async function load(nextPage = 1) {
+    const result = await request(`${path}/no-shows?page=${nextPage}`);
     setBookings(result.bookings);
+    setPage(result.pagination.page);
+    setHasMore(result.pagination.hasMore);
     setBookingId('');
   }
 
-  async function findBookings() {
+  async function findBookings(nextPage = 1) {
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      await load();
+      await load(nextPage);
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -87,7 +92,7 @@ function NoShowReports({ path, endsAt }) {
     <div className="account">
       <h2>Report a no-show</h2>
       <p>Eligible bookings are available after {formatEventTime(endsAt)}.</p>
-      {bookings === null && <button type="button" onClick={findBookings} disabled={busy}>Find eligible bookings</button>}
+      {bookings === null && <button type="button" onClick={() => findBookings()} disabled={busy}>Find eligible bookings</button>}
       {bookings?.length === 0 && <p>No eligible bookings.</p>}
       {bookings?.length > 0 && (
         <form onSubmit={submit}>
@@ -104,6 +109,7 @@ function NoShowReports({ path, endsAt }) {
           <button className="primary" disabled={busy}>{busy ? 'Submitting…' : 'Submit no-show report'}</button>
         </form>
       )}
+      {bookings && <PageControls page={page} hasMore={hasMore} busy={busy} onPage={findBookings} />}
       <Feedback error={error} notice={notice} />
     </div>
   );
@@ -114,16 +120,19 @@ export default function CheckInPage() {
   const [events, setEvents] = useState(null);
   const [eventId, setEventId] = useState('');
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
 
   useEffect(() => {
     let active = true;
-    request('/s5/organizer/events').then(result => {
-      if (active) setEvents(result.events);
+    setEvents(null); setEventId(''); setError('');
+    request(`/s5/organizer/events?page=${page}`).then(result => {
+      if (active) { setEvents(result.events); setHasMore(result.pagination.hasMore); }
     }).catch(failure => {
       if (active) setError(failure.message);
     });
     return () => { active = false; };
-  }, [request]);
+  }, [page, request]);
 
   const event = events?.find(item => item.id === eventId);
   const path = `/s5/organizer/events/${eventId}`;
@@ -144,6 +153,7 @@ export default function CheckInPage() {
           </select>
         </div>
       )}
+      {events && <PageControls page={page} hasMore={hasMore} busy={!events} onPage={setPage} />}
       {event && <React.Fragment key={event.id}>
         <p>Check-in runs from {formatEventTime(event.startsAt)} to {formatEventTime(event.checkInEndsAt)}.</p>
         <CheckInForm path={path} />

@@ -40,3 +40,5 @@
 .s5-page .error {
   margin-bottom: 12px;
 }
+
+.s5-page .s5-pagination{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:16px 0}

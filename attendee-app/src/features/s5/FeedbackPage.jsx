@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../../shared/AuthContext.jsx';
-import FeaturePage, { Feedback, formatEventTime } from '../../../../shared/s5/FeaturePage.jsx';
+import FeaturePage, { Feedback, formatEventTime, PageControls } from '../../../../shared/s5/FeaturePage.jsx';
 
 const reasons = {
   cancelled_without_notice: 'Cancelled without notice',
@@ -99,22 +99,25 @@ export default function FeedbackPage() {
   const { request } = useAuth();
   const [events, setEvents] = useState(null);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
 
   useEffect(() => {
     let active = true;
-    request('/s5/attendee/events').then(result => {
-      if (active) setEvents(result.events);
+    setEvents(null); setError('');
+    request(`/s5/attendee/events?page=${page}`).then(result => {
+      if (active) { setEvents(result.events); setHasMore(result.pagination.hasMore); }
     }).catch(failure => {
       if (active) setError(failure.message);
     });
     return () => { active = false; };
-  }, [request]);
+  }, [page, request]);
 
   return (
     <FeaturePage title="Ratings and reports">
       <Feedback error={error} />
       {!error && !events && <p role="status">Loading events…</p>}
-      {events?.length === 0 && <p>You have no booked events.</p>}
+      {events?.length === 0 && <p>{page === 1 ? 'You have no booked events.' : 'No more booked events.'}</p>}
       {events?.map(event => {
         const path = `/s5/attendee/events/${event.id}`;
         return (
@@ -126,6 +129,7 @@ export default function FeedbackPage() {
           </article>
         );
       })}
+      {events && <PageControls page={page} hasMore={hasMore} busy={!events} onPage={setPage} />}
     </FeaturePage>
   );
 }

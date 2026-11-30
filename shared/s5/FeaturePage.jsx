@@ -1,23 +1,17 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../AuthContext.jsx';
+import { DashboardLayout } from '../Portal.jsx';
 import './features.css';
 
 export default function FeaturePage({ title, children }) {
-  const { role } = useAuth();
+  return <DashboardLayout className="s5-page"><h1>{title}</h1>{children}</DashboardLayout>;
+}
 
-  return (
-    <main className="dashboard s5-page">
-      <header>
-        <div className="brand">◈ Eventline <span>{role}</span></div>
-        <Link to="/dashboard">Dashboard</Link>
-      </header>
-      <section>
-        <h1>{title}</h1>
-        {children}
-      </section>
-    </main>
-  );
+export function PageControls({ page, hasMore, busy, onPage }) {
+  return <div className="s5-pagination" aria-label="Pages">
+    <button type="button" disabled={busy || page === 1} onClick={() => onPage(page - 1)}>Previous</button>
+    <span aria-live="polite">Page {page}</span>
+    <button type="button" disabled={busy || !hasMore} onClick={() => onPage(page + 1)}>Next</button>
+  </div>;
 }
 
 export const formatEventTime = value => new Intl.DateTimeFormat(undefined, {
