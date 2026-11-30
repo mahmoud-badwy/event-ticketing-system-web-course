@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react';
 import { createApi } from './api.js';
 const Context = createContext(null);
 export const useAuth = () => useContext(Context);
@@ -8,7 +8,7 @@ export function AuthProvider({ role, baseUrl, children }) {
   const [loading, setLoading] = useState(true);
   const [startupError, setStartupError] = useState('');
   const api = useMemo(() => createApi(baseUrl, () => sessionStorage.getItem(key)), [baseUrl, key]);
-  function logout() { sessionStorage.removeItem(key); setUser(null); setStartupError(''); }
+  const logout = useCallback(() => { sessionStorage.removeItem(key); setUser(null); setStartupError(''); }, [key]);
   useEffect(() => {
     let active = true;
     const token = sessionStorage.getItem(key);
@@ -25,8 +25,8 @@ export function AuthProvider({ role, baseUrl, children }) {
     if (data.user.role !== role) throw new Error('Wrong portal');
     sessionStorage.setItem(key, data.token); setUser(data.user); setStartupError('');
   }
-  async function request(path, options) {
+  const request = useCallback(async (path, options) => {
     try { return await api(path, options); } catch (error) { if (error.status === 401) logout(); throw error; }
-  }
+  }, [api, logout]);
   return <Context.Provider value={{ user, loading, startupError, authenticate, logout, request, role }}>{children}</Context.Provider>;
 }

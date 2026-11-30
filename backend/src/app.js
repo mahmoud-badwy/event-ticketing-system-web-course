@@ -5,6 +5,7 @@ import swaggerUi from 'swagger-ui-express';
 import mongoose from 'mongoose';
 import { readFileSync } from 'node:fs';
 import authRoutes from './routes/auth.js';
+import eventRoutes from './routes/events.js';
 import { errorHandler } from './middleware/error.js';
 import { HttpError } from './utils/errors.js';
 export function createApp({ jwtSecret, origins = [], trustProxy = false }) {
@@ -21,6 +22,7 @@ export function createApp({ jwtSecret, origins = [], trustProxy = false }) {
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(spec));
   app.use('/api/auth', authRoutes);
   // S2–S5: mount feature routers here before the 404 handler.
+  app.use('/api/events', eventRoutes); // S2 event management (organizer)
   app.use((req, res, next) => next(new HttpError(404, 'Route not found')));
   app.use(errorHandler);
   return app;

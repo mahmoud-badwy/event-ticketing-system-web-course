@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './AuthContext.jsx';
 import './styles.css';
@@ -25,9 +25,20 @@ function AuthForm({ register }) {
   <button className="primary" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'}</button></form><p className="switch">{register ? 'Already have an account?' : 'New to Eventline?'} <Link to={register ? '/login' : '/signup'}>{register ? 'Sign in' : 'Create account'}</Link></p></div></section></main>;
 }
 export function ProtectedRoute({ children }) { const { user, loading } = useAuth(); return loading ? <main className="center">Restoring session…</main> : user ? children : <Navigate to="/login" replace />; }
-function Dashboard() {
-  const { user, logout, role } = useAuth();
-  return <main className="dashboard"><header><div className="brand">◈ Eventline <span>{role}</span></div><button onClick={logout}>Sign out</button></header><section><p className="eyebrow">ACCOUNT READY</p><h1>Welcome, {user.name}.</h1><p>Your {role} account is authenticated. This workspace is ready for the next team modules.</p><div className="account"><h2>Account details</h2><dl><dt>Name</dt><dd>{user.name}</dd><dt>Email</dt><dd>{user.email}</dd><dt>Role</dt><dd>{user.role}</dd></dl></div><h2>Upcoming modules</h2><div className="modules">{(role === 'organizer' ? ['Event management · S2', 'Bookings · S4', 'Check-in & flags · S5'] : ['Event discovery · S3', 'Bookings · S4', 'Ratings & flags · S5']).map(m => <div key={m}>{m}<small>Not implemented in S1</small></div>)}</div></section></main>;
+const NavigationContext = createContext([]);
+// Role-specific feature pages are injected by each portal's main.jsx (routes + links),
+// so organizer pages never exist in the attendee app and vice versa.
+export function PortalNav({ links = [] }) { return links.length ? <nav className="portal-nav" aria-label="Main">{links.map(l => <Link key={l.to} to={l.to}>{l.label}</Link>)}</nav> : null; }
+export function DashboardLayout({ children, className = '' }) {
+  const { role, logout } = useAuth();
+  const links = useContext(NavigationContext);
+  const navigation = [{ to: '/dashboard', label: 'Dashboard' }, ...links.filter(link => link.to !== '/dashboard')];
+  return <main className={`dashboard ${className}`.trim()}><header><div className="brand">◈ Eventline <span>{role}</span></div><div className="portal-actions"><PortalNav links={navigation} /><button onClick={logout}>Sign out</button></div></header><section>{children}</section></main>;
 }
-function PortalRoutes() { const { loading } = useAuth(); if (loading) return <main className="center">Restoring session…</main>; return <Routes><Route path="/" element={<Navigate to="/dashboard" replace />} /><Route path="/login" element={<AuthForm key="login" register={false} />} /><Route path="/signup" element={<AuthForm key="signup" register />} /><Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} /><Route path="*" element={<Navigate to="/" replace />} /></Routes>; }
-export default function Portal({ role, baseUrl }) { return <BrowserRouter><AuthProvider role={role} baseUrl={baseUrl}><PortalRoutes /></AuthProvider></BrowserRouter>; }
+function Dashboard({ links }) {
+  const { user, role } = useAuth();
+  const modules = links.filter(link => link.to !== '/dashboard');
+  return <DashboardLayout><p className="eyebrow">ACCOUNT READY</p><h1>Welcome, {user.name}.</h1><p>Your {role} workspace.</p><div className="account"><h2>Account details</h2><dl><dt>Name</dt><dd>{user.name}</dd><dt>Email</dt><dd>{user.email}</dd><dt>Role</dt><dd>{user.role}</dd></dl></div><h2>Available modules</h2>{modules.length ? <div className="modules">{modules.map(m => <div key={m.to}><Link to={m.to}>{m.label}</Link></div>)}</div> : <p>No feature modules are available yet.</p>}</DashboardLayout>;
+}
+function PortalRoutes({ routes, links }) { const { loading } = useAuth(); if (loading) return <main className="center">Restoring session…</main>; return <Routes><Route path="/" element={<Navigate to="/dashboard" replace />} /><Route path="/login" element={<AuthForm key="login" register={false} />} /><Route path="/signup" element={<AuthForm key="signup" register />} /><Route path="/dashboard" element={<ProtectedRoute><Dashboard links={links} /></ProtectedRoute>} />{routes.map(r => <Route key={r.path} path={r.path} element={<ProtectedRoute>{r.element}</ProtectedRoute>} />)}<Route path="*" element={<Navigate to="/" replace />} /></Routes>; }
+export default function Portal({ role, baseUrl, routes = [], links = [] }) { return <BrowserRouter><AuthProvider role={role} baseUrl={baseUrl}><NavigationContext.Provider value={links}><PortalRoutes routes={routes} links={links} /></NavigationContext.Provider></AuthProvider></BrowserRouter>; }

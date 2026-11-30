@@ -1,0 +1,67 @@
+name: Feature acceptance
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      TEST_MONGODB_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Start isolated MongoDB replica set (no shared Atlas credentials)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mongo" "$RUNNER_TEMP/mongo-data"
+          curl -fsSL --retry 3 https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-ubuntu2204-7.0.14.tgz | tar -xz -C "$RUNNER_TEMP/mongo" --strip-components=1
+          "$RUNNER_TEMP/mongo/bin/mongod" --dbpath "$RUNNER_TEMP/mongo-data" --bind_ip 127.0.0.1 --port 27017 --replSet rs0 --fork --logpath "$RUNNER_TEMP/mongo.log"
+          node --input-type=module <<'JS'
+          import mongoose from 'mongoose';
+          await mongoose.connect('mongodb://127.0.0.1:27017/admin?directConnection=true', { serverSelectionTimeoutMS: 10000 });
+          await mongoose.connection.db.admin().command({ replSetInitiate: { _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] } });
+          for (let i = 0; i < 60; i++) {
+            const hello = await mongoose.connection.db.admin().command({ hello: 1 });
+            if (hello.isWritablePrimary) { await mongoose.disconnect(); process.exit(0); }
+            await new Promise(resolve => setTimeout(resolve, 1000));
+          }
+          throw new Error('Replica set did not elect a primary');
+          JS
+      - name: Run all backend tests (no skipped integration tests)
+        shell: bash
+        run: |
+          set -o pipefail
+          npm test | tee "$RUNNER_TEMP/test-results.txt"
+          grep -q '^# skipped 0$' "$RUNNER_TEMP/test-results.txt"
+      - name: Build both portals
+        run: npm run build
+      - name: Install isolated browser test tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/eventline-browser" --no-save --no-package-lock playwright@1.51.1
+          "$RUNNER_TEMP/eventline-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify browser flows and responsive layouts
+        run: |
+          PLAYWRIGHT_PACKAGE_PATH="$RUNNER_TEMP/eventline-browser/node_modules/playwright" BROWSER_EVIDENCE_DIR="$RUNNER_TEMP/browser-evidence" node scripts/browser-smoke.mjs
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-evidence
+          path: ${{ runner.temp }}/browser-evidence
+          if-no-files-found: warn
+      - name: Verify generated documentation
+        run: |
+          npm run docs:merge
+          git diff --exit-code -- docs/openapi.json docs/database-schema.md
+      - name: Verify whitespace
+        run: git diff --check HEAD^ HEAD

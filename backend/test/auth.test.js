@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 import mongoose from 'mongoose';
@@ -11,7 +12,7 @@ test('validation normalizes email and rejects weak password', () => { assert.equ
 test('JWT signature and role', () => { const token=signToken({_id:'abc',role:'attendee'},secret); assert.equal(verifyToken(token,secret).role,'attendee'); assert.throws(()=>verifyToken(token,secret+'wrong')); });
 test('HTTP validation, missing/invalid token, CORS and 404', async () => { await request(app).post('/api/auth/organizer/register').send({}).expect(400); await request(app).get('/api/auth/me').expect(401); await request(app).get('/api/auth/me').set('Authorization','Bearer garbage').expect(401); await request(app).get('/api/health').set('Origin','https://bad.example').expect(403); await request(app).get('/not-found').expect(404); });
 test('real MongoDB signup, login, roles and duplicate email', {skip: !process.env.TEST_MONGODB_URI}, async () => {
- await mongoose.connect(process.env.TEST_MONGODB_URI, {dbName:`eventline_test_${Date.now()}`});
+ await mongoose.connect(process.env.TEST_MONGODB_URI, {dbName:`eventline_auth_test_${randomUUID().replaceAll('-', '')}`});
  try { await User.createIndexes(); const fields={name:'Test user',email:'test@example.com',password:'password123'};
  const signup=await request(app).post('/api/auth/organizer/register').send({...fields,role:'attendee'}).expect(201);
  assert.equal(signup.body.user.role,'organizer'); assert.equal(signup.body.user.passwordHash,undefined);

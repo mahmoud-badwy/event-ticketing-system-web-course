@@ -2,8 +2,10 @@
 | Student | Scope | Status |
 |---|---|---|
 | S1 | MERN setup, O1, A1, auth, docs merge tooling, deployment setup | S1 source supplied; live deployment and final integration pending |
-| S2 | O2 O3 O4 | Team-owned |
+| S2 | O2 O3 O4: organizer event API (/api/events: create, list/get own, edit, publish, cancel with booking release) and ticket types (add/edit/delete); validation, transactions, tests, organizer pages (My events, Create event, Manage event), docs/modules/s2.json | Implemented on feature/s2-event-management; awaiting PR review. DB integration test needs a dedicated test database |
 | S3 | A2 A3 A4 A8 and AI summary | Team-owned |
 | S4 | A5 A6 O5 and capacity | Team-owned |
 | S5 | O6 O7 A7 A9 and QR bonus | Team-owned |
 Record real names and commit links after review; do not claim other members' work.
+
+S1 review follow-up on S2: shared dashboard/navigation, bounded listing, safe inventory rollback and additional tests; runtime verification pending.
