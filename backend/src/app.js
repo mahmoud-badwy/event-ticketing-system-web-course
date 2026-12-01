@@ -8,6 +8,7 @@ import authRoutes from './routes/auth.js';
 import s5Routes from './routes/s5.js';
 import eventRoutes from './routes/events.js';
 import bookingRoutes from './routes/bookings.js';
+import attendeeEventRoutes from './routes/attendeeEvents.js';
 import { DEFAULT_CHECK_IN_WINDOW_MINUTES } from './services/s5.js';
 import { errorHandler } from './middleware/error.js';
 import { HttpError } from './utils/errors.js';
@@ -31,8 +32,9 @@ export function createApp({
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(spec));
   app.use('/api/auth', authRoutes);
   app.use('/api/events', eventRoutes);
-  app.use('/api/bookings', bookingRoutes);
   app.use('/api/s5', s5Routes);
+  app.use('/api/attendee/events', attendeeEventRoutes);
+  app.use('/api/bookings', bookingRoutes);
   // S2–S5: mount feature routers here before the 404 handler.
   app.use((req, res, next) => next(new HttpError(404, 'Route not found')));
   app.use(errorHandler);
