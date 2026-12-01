@@ -4,7 +4,7 @@
 - Mount each feature router before the 404 handler in backend/src/app.js.
 - Add React routes in shared/Portal.jsx or split role-specific route components. Use `useAuth().request('/events')` for authenticated API calls; it attaches bearer tokens and signs out on 401. Wrap private routes with ProtectedRoute. Keep attendee and organizer pages role-specific.
 - Accounts have globally unique normalized emails and exactly one immutable role. Use different emails to test both portals. JWT expiry is one hour, sessionStorage survives reload in the same tab; sign out removes the client token but does not revoke an already issued JWT.
-- S2: event/ticket type models and management; S3: discovery/comments/AI; S4: bookings/capacity; S5: check-in/ratings/flags. S2 and S5 endpoints are implemented (below); no S3/S4 feature endpoints are claimed yet.
+- S2: event/ticket type models and management; S3: discovery/comments/AI; S4: bookings/capacity; S5: check-in/ratings/flags. S2, S3 and S5 endpoints are implemented (below); no S4 feature endpoints are claimed yet.
 - Before final merge: run docs:merge, review the diagram and API contract, resolve collisions, run full team integration tests, deploy, update URLs and contributions.
 
 - Review the [full database design](proposed-team-schema.md) before implementing S2–S5; proposed lifecycle decisions require team agreement.
@@ -30,3 +30,14 @@
 - S5 list endpoints accept page and limit and return pagination metadata.
 
 - Both modules use DashboardLayout and the organizer entry point composes all S2/S5 routes and navigation links.
+
+## S3 integration
+
+- S3 (A2 events page, A3 search, A4 filters, A8 comments) is mounted at `/api/attendee/events` instead of public routes on `/api/events`, so it never clashes with S2's `/api/events/:eventId` routes. Every S3 route requires an attendee token (`authenticate` + `requireRole('attendee')`): 401 without a token, 403 for organizers.
+- Discovery, event details and comments only see events with status `published` and `startsAt` in the future. Draft, cancelled and started events return 404.
+- Search (`q`) is a case-insensitive literal match on title, venue and description. `category` is compared in lowercase (S2 stores it lowercase); the dropdown is filled from `GET /attendee/events/categories`, the categories of upcoming events. `from`/`to` are UTC days (`YYYY-MM-DD`), both inclusive.
+- Lists use the shared `parsePagination` (page 1–10000, limit 1–100, default 20) and return `{ pagination: { page, limit, hasMore } }`. Unknown query parameters or body fields return 400.
+- Comments are plain text (1–2000 characters, trimmed) written by the authenticated attendee; the author is taken from the token, never the body. Comments are listed newest first.
+- The attendee portal shows S3 at `/events` and `/events/:eventId` using `DashboardLayout`; the link "Browse events" is added in `attendee-app/src/main.jsx`. Event details show ticket prices read-only; booking is S4. AI comment summary is available via GET /api/attendee/events/:eventId/comments/summary. Google Gemini REST API is the provider. Configure GEMINI_API_KEY and GEMINI_MODEL on the backend; without a key it returns 503. Tests use a fake provider, never a paid live call.
+
+- Comments: 10 writes/minute per user; summaries: 5/minute per user; in-process rate limits for the course deployment. Comment writes serialize with event cancellation.
