@@ -1,3 +1,5 @@
+import mongoose from 'mongoose';
+import { summarizeComments } from '../services/commentSummary.js';
 import { Event, TicketType, Comment } from '../models/index.js';
 import { HttpError } from '../utils/errors.js';
 import { parsePagination } from '../utils/pagination.js';
@@ -118,6 +120,18 @@ export async function createComment(req, res) {
   const value = typeof body.text === 'string' ? body.text.trim() : '';
   if (!value || value.length > 2000) throw new HttpError(400, 'Comment must be 1 to 2000 characters');
   const event = await findEvent(req.params.eventId);
-  const comment = await Comment.create({ eventId: event._id, authorId: req.user._id, text: value });
+  const comment = await mongoose.connection.transaction(async session => {
+    const locked = await Event.updateOne({ _id: event._id, ...visible() }, { $inc: { inventoryVersion: 1 } }, { session, timestamps: false });
+    if (locked.matchedCount !== 1) throw new HttpError(404, 'Event not found');
+    const [created] = await Comment.create([{ eventId: event._id, authorId: req.user._id, text: value }], { session });
+    return created;
+  });
   res.status(201).json({ comment: toComment(comment, req.user.name) });
+}
+
+export async function getCommentSummary(req, res) {
+  const event = await findEvent(req.params.eventId);
+  const comments = await Comment.find({ eventId: event._id }).sort({ createdAt: -1, _id: -1 }).limit(30).select('text').lean();
+  const result = await (req.app.locals.summarizeComments || summarizeComments)(comments.map(c => c.text));
+  res.json(result);
 }

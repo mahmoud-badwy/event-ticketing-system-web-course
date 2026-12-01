@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { summarizeComments } from '../src/services/commentSummary.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -17,7 +19,7 @@ test('discovery endpoints need a token', async () => {
 });
 
 test('real MongoDB: list, search, filter, detail and comments', { skip: !process.env.TEST_MONGODB_URI }, async () => {
-  await mongoose.connect(process.env.TEST_MONGODB_URI, { dbName: `eventline_test_${Date.now()}` });
+  await mongoose.connect(process.env.TEST_MONGODB_URI, { dbName: `eventline_s3_test_${randomUUID().replaceAll('-', '')}` });
   try {
     const fields = { name: 'Test user', password: 'password123' };
     const organizer = (await request(app).post('/api/auth/organizer/register').send({ ...fields, email: 'org@example.com' }).expect(201)).body;
@@ -62,6 +64,11 @@ test('real MongoDB: list, search, filter, detail and comments', { skip: !process
     await request(app).post(url).set(as(attendee)).send({ text: 'Second comment' }).expect(201);
     const listed = await request(app).get(url).set(as(attendee)).expect(200);
     assert.deepEqual(listed.body.comments.map(c => c.text), ['Second comment', 'Amazing band']);
+    app.locals.summarizeComments = async texts => ({summary:'Test summary',count:texts.length});
+    const summary = await request(app).get(url+'/summary').set(as(attendee)).expect(200);
+    assert.equal(summary.body.count,2);
+    await request(app).get(url+'/summary').set(as(organizer)).expect(403);
+    delete app.locals.summarizeComments;
     const paged = await request(app).get(`${url}?limit=1&page=2`).set(as(attendee)).expect(200);
     assert.deepEqual(paged.body.comments.map(c => c.text), ['Amazing band']);
     assert.equal(paged.body.pagination.hasMore, false);
@@ -69,4 +76,16 @@ test('real MongoDB: list, search, filter, detail and comments', { skip: !process
     await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   }
+});
+
+test('AI summary bounds input, handles missing key and provider errors', async () => {
+  assert.deepEqual(await summarizeComments([], {apiKey:''}), {summary:null,count:0});
+  await assert.rejects(summarizeComments(['hello'],{apiKey:''}), e=>e.status===503);
+  await assert.rejects(summarizeComments(['hello'],{apiKey:'test',fetchImpl:async()=>({ok:false})}), e=>e.status===502);
+  const result = await summarizeComments(Array(40).fill('x'.repeat(2000)),{apiKey:'test',fetchImpl:async(url,options)=>{
+    const body=JSON.parse(options.body); const rows=JSON.parse(body.messages[1].content);
+    assert.equal(rows.length,30); assert.equal(rows[0].length,1000);
+    return {ok:true,json:async()=>({choices:[{message:{content:'Sample summary'}}]})};
+  }});
+  assert.deepEqual(result,{summary:'Sample summary',count:30});
 });

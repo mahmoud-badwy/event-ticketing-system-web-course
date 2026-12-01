@@ -309,6 +309,70 @@
           },
           "404": {
             "$ref": "#/components/responses/S3NotFound"
+          },
+          "429": {
+            "description": "Comment rate limit exceeded"
+          }
+        }
+      }
+    },
+    "/attendee/events/{eventId}/comments/summary": {
+      "get": {
+        "tags": [
+          "Attendee discovery (S3)"
+        ],
+        "summary": "Generate AI summary of up to 30 recent comments",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/S3EventId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Summary or null when no comments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "summary",
+                    "count"
+                  ],
+                  "properties": {
+                    "summary": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "count": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/S3Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/S3Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/S3NotFound"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "502": {
+            "description": "AI provider unavailable"
+          },
+          "503": {
+            "description": "AI not configured"
           }
         }
       }

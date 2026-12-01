@@ -44,6 +44,7 @@ export default function EventFilters({ applied, onApply, onClear }) {
       </label>
       <label>From<input name="from" type="date" value={form.from} onChange={change} /></label>
       <label>To<input name="to" type="date" value={form.to} min={form.from || undefined} onChange={change} /></label>
+      <small>Dates are filtered in UTC.</small>
       <div className="ev-filter-actions">
         <button className="primary">Search</button>
         {hasFilters && <button type="button" onClick={onClear}>Clear filters</button>}

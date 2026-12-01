@@ -144,6 +144,26 @@ try {
   assert.equal(forbidden.status(), 403);
   assert.equal(await attendee.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My events' }).count(), 0);
 
+  if (existsSync(new URL('../backend/src/routes/attendeeEvents.js', import.meta.url))) {
+    await attendee.getByRole('navigation',{name:'Main'}).getByRole('link',{name:'Browse events'}).click();
+    await attendee.getByRole('link',{name:'Browser event edited',exact:true}).waitFor();
+    await attendee.getByRole('searchbox').fill('nothing-matches');
+    await attendee.getByRole('button',{name:'Search',exact:true}).click();
+    await attendee.getByRole('heading',{name:'No events match your search'}).waitFor();
+    await attendee.getByRole('searchbox').fill('Browser event');
+    await attendee.getByRole('button',{name:'Search',exact:true}).click();
+    await attendee.getByRole('link',{name:'Browser event edited',exact:true}).waitFor();
+    await viewportCheck(attendee,'s3-discovery');
+    await attendee.getByRole('link',{name:'Browser event edited',exact:true}).click();
+    await attendee.getByLabel('Add a comment').fill('Browser test comment');
+    await attendee.getByRole('button',{name:'Post comment'}).click();
+    await attendee.getByText('Browser test comment',{exact:true}).waitFor();
+    app.locals.summarizeComments = async texts => ({summary:'Browser test summary',count:texts.length});
+    await attendee.getByRole('button',{name:'Generate AI summary'}).click();
+    await attendee.getByText('Browser test summary',{exact:true}).waitFor();
+    delete app.locals.summarizeComments;
+    await viewportCheck(attendee,'s3-detail');
+  }
   if (hasS5) {
     const person = await User.findOne({ email: attendeeEmail });
     const ticket = await issueTicket(eventId, person._id);

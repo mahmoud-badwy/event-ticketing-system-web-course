@@ -17,6 +17,13 @@ export default function CommentsSection({ eventId }) {
   const [posting, setPosting] = useState(false);
   const [postError, setPostError] = useState('');
   const [notice, setNotice] = useState('');
+  const [summary, setSummary] = useState(null);
+  const [summaryError, setSummaryError] = useState('');
+  const [summarizing, setSummarizing] = useState(false);
+  async function generateSummary() {
+    setSummarizing(true); setSummaryError('');
+    try { setSummary(await request(url + '/summary')); } catch (err) { setSummaryError(friendlyError(err)); } finally { setSummarizing(false); }
+  }
 
   const url = `/attendee/events/${eventId}/comments`;
 
@@ -49,7 +56,8 @@ export default function CommentsSection({ eventId }) {
     setPosting(true); setPostError(''); setNotice('');
     try {
       const { comment } = await request(url, { method: 'POST', body: { text } });
-      setComments(current => [comment, ...(current || [])]);
+      const latest = await request(`${url}?limit=${PAGE_SIZE}`);
+      setComments(latest.comments); setPage(1); setHasMore(latest.pagination.hasMore); setSummary(null);
       setText('');
       setNotice('Your comment was posted.');
     } catch (err) {
@@ -62,6 +70,9 @@ export default function CommentsSection({ eventId }) {
   return (
     <section className="account ev-comments" aria-labelledby="comments-title">
       <h2 id="comments-title">Comments</h2>
+      <button type="button" disabled={summarizing} onClick={generateSummary}>{summarizing ? 'Summarizing…' : 'Generate AI summary'}</button>
+      {summaryError && <p className="error" role="alert">{summaryError}</p>}
+      {summary && <div role="status"><h3>AI comment summary</h3><p>{summary.summary || 'No comments to summarize.'}</p>{summary.count > 0 && <small>Based on {summary.count} recent comments. AI may make mistakes.</small>}</div>}
 
       <form className="ev-comment-form" onSubmit={submit}>
         <label htmlFor="comment-text">Add a comment</label>
