@@ -82,10 +82,12 @@ test('AI summary bounds input, handles missing key and provider errors', async (
   assert.deepEqual(await summarizeComments([], {apiKey:''}), {summary:null,count:0});
   await assert.rejects(summarizeComments(['hello'],{apiKey:''}), e=>e.status===503);
   await assert.rejects(summarizeComments(['hello'],{apiKey:'test',fetchImpl:async()=>({ok:false})}), e=>e.status===502);
-  const result = await summarizeComments(Array(40).fill('x'.repeat(2000)),{apiKey:'test',fetchImpl:async(url,options)=>{
-    const body=JSON.parse(options.body); const rows=JSON.parse(body.messages[1].content);
+  const result = await summarizeComments(Array(40).fill('x'.repeat(2000)),{apiKey:'test',model:'gemini-3.5-flash',fetchImpl:async(url,options)=>{
+    assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent');
+    assert.equal(options.headers['x-goog-api-key'], 'test');
+    const body=JSON.parse(options.body); const rows=JSON.parse(body.contents[0].parts[0].text);
     assert.equal(rows.length,30); assert.equal(rows[0].length,1000);
-    return {ok:true,json:async()=>({choices:[{message:{content:'Sample summary'}}]})};
+    return {ok:true,json:async()=>({candidates:[{content:{parts:[{thought:true,text:'internal'},{text:'Sample summary'}]}}]})};
   }});
   assert.deepEqual(result,{summary:'Sample summary',count:30});
 });
