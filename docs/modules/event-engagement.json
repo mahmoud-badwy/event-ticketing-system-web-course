@@ -1,9 +1,9 @@
 {
   "paths": {
-    "/s5/organizer/events": {
+    "/event-engagement/organizer/events": {
       "get": {
         "tags": [
-          "S5"
+          "Event engagement"
         ],
         "summary": "List own published events for check-in",
         "description": "Organizer only. Includes the check-in cutoff for each event.",
@@ -27,7 +27,7 @@
                     "events": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/S5OrganizerEvent"
+                        "$ref": "#/components/schemas/EngagementOrganizerEvent"
                       }
                     },
                     "pagination": {
@@ -59,7 +59,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -69,7 +69,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -79,7 +79,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -109,10 +109,10 @@
         ]
       }
     },
-    "/s5/organizer/events/{eventId}/check-in": {
+    "/event-engagement/organizer/events/{eventId}/check-in": {
       "post": {
         "tags": [
-          "S5"
+          "Event engagement"
         ],
         "summary": "Check in a ticket by code",
         "description": "Organizer only. The event must be owned and published, the booking confirmed, and the ticket valid within the event check-in window. A repeated request returns 409.",
@@ -153,7 +153,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -163,7 +163,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -173,7 +173,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -183,7 +183,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -193,7 +193,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -236,10 +236,10 @@
         }
       }
     },
-    "/s5/organizer/events/{eventId}/no-shows": {
+    "/event-engagement/organizer/events/{eventId}/no-shows": {
       "get": {
         "tags": [
-          "S5"
+          "Event engagement"
         ],
         "summary": "List bookings eligible for a no-show report",
         "description": "Organizer only, after the check-in cutoff. One representative confirmed booking per attendee/event, valid tickets required and no used ticket across any of that attendee's confirmed bookings for the event. Paginated.",
@@ -263,7 +263,7 @@
                     "bookings": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/S5NoShowBooking"
+                        "$ref": "#/components/schemas/EngagementNoShowBooking"
                       }
                     },
                     "pagination": {
@@ -295,7 +295,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -305,7 +305,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -315,7 +315,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -325,7 +325,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -335,7 +335,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -375,10 +375,10 @@
         ]
       }
     },
-    "/s5/organizer/events/{eventId}/no-shows/{bookingId}": {
+    "/event-engagement/organizer/events/{eventId}/no-shows/{bookingId}": {
       "post": {
         "tags": [
-          "S5"
+          "Event engagement"
         ],
         "summary": "Submit a private no-show report",
         "description": "Organizer only, after the check-in cutoff. Selected confirmed booking must have valid tickets; attendee must have no used tickets across all confirmed bookings for this event. One private report per attendee/event.",
@@ -393,7 +393,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5ReportReceipt"
+                  "$ref": "#/components/schemas/EngagementReportReceipt"
                 }
               }
             }
@@ -403,7 +403,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -413,7 +413,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -423,7 +423,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -433,7 +433,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -443,7 +443,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -494,10 +494,10 @@
         }
       }
     },
-    "/s5/attendee/events": {
+    "/event-engagement/attendee/events": {
       "get": {
         "tags": [
-          "S5"
+          "Event engagement"
         ],
         "summary": "List booked events for feedback",
         "description": "Attendee only. Includes own rating, aggregate rating, the ability to rate, and available report reasons.",
@@ -521,7 +521,7 @@
                     "events": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/S5AttendeeEvent"
+                        "$ref": "#/components/schemas/EngagementAttendeeEvent"
                       }
                     },
                     "pagination": {
@@ -553,7 +553,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -563,7 +563,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -573,7 +573,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -603,10 +603,10 @@
         ]
       }
     },
-    "/s5/attendee/events/{eventId}/rating": {
+    "/event-engagement/attendee/events/{eventId}/rating": {
       "put": {
         "tags": [
-          "S5"
+          "Event engagement"
         ],
         "summary": "Create or update own rating",
         "description": "Attendee only. Requires a used ticket in a confirmed booking for this event. One rating per event and attendee.",
@@ -633,7 +633,7 @@
                       "maximum": 5
                     },
                     "ratings": {
-                      "$ref": "#/components/schemas/S5RatingSummary"
+                      "$ref": "#/components/schemas/EngagementRatingSummary"
                     }
                   }
                 }
@@ -645,7 +645,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -655,7 +655,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -665,7 +665,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -675,7 +675,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -719,10 +719,10 @@
         }
       }
     },
-    "/s5/attendee/events/{eventId}/flags": {
+    "/event-engagement/attendee/events/{eventId}/flags": {
       "post": {
         "tags": [
-          "S5"
+          "Event engagement"
         ],
         "summary": "Submit a private organizer report",
         "description": "Attendee only. Requires a booking for this event. The organizer is resolved by the server. Cancelled without notice is available for cancelled events and records the attendee’s allegation.",
@@ -737,7 +737,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5ReportReceipt"
+                  "$ref": "#/components/schemas/EngagementReportReceipt"
                 }
               }
             }
@@ -747,7 +747,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -757,7 +757,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -767,7 +767,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -777,7 +777,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -787,7 +787,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S5Error"
+                  "$ref": "#/components/schemas/EngagementError"
                 }
               }
             }
@@ -841,7 +841,7 @@
   },
   "components": {
     "schemas": {
-      "S5Error": {
+      "EngagementError": {
         "type": "object",
         "required": [
           "message"
@@ -852,7 +852,7 @@
           }
         }
       },
-      "S5OrganizerEvent": {
+      "EngagementOrganizerEvent": {
         "type": "object",
         "required": [
           "id",
@@ -887,7 +887,7 @@
           }
         }
       },
-      "S5AttendeeEvent": {
+      "EngagementAttendeeEvent": {
         "type": "object",
         "required": [
           "id",
@@ -929,7 +929,7 @@
             "nullable": true
           },
           "ratings": {
-            "$ref": "#/components/schemas/S5RatingSummary"
+            "$ref": "#/components/schemas/EngagementRatingSummary"
           },
           "reportReasons": {
             "type": "array",
@@ -943,7 +943,7 @@
           }
         }
       },
-      "S5RatingSummary": {
+      "EngagementRatingSummary": {
         "type": "object",
         "required": [
           "average",
@@ -962,7 +962,7 @@
           }
         }
       },
-      "S5NoShowBooking": {
+      "EngagementNoShowBooking": {
         "type": "object",
         "required": [
           "id",
@@ -978,7 +978,7 @@
           }
         }
       },
-      "S5ReportReceipt": {
+      "EngagementReportReceipt": {
         "type": "object",
         "required": [
           "id",
