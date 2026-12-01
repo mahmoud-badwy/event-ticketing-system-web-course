@@ -19,7 +19,7 @@ test('discovery endpoints need a token', async () => {
 });
 
 test('real MongoDB: list, search, filter, detail and comments', { skip: !process.env.TEST_MONGODB_URI }, async () => {
-  await mongoose.connect(process.env.TEST_MONGODB_URI, { dbName: `eventline_s3_test_${randomUUID().replaceAll('-', '')}` });
+  await mongoose.connect(process.env.TEST_MONGODB_URI, { dbName: `eventline_discovery_test_${randomUUID().replaceAll('-', '')}` });
   try {
     const fields = { name: 'Test user', password: 'password123' };
     const organizer = (await request(app).post('/api/auth/organizer/register').send({ ...fields, email: 'org@example.com' }).expect(201)).body;

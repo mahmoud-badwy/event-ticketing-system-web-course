@@ -1,5 +1,5 @@
 // A5 — Choose tickets and confirm with a simulated checkout (no real payment).
-// Route: /events/:eventId/book  (S3's event page links here)
+// Route: /events/:eventId/book  (discovery's event page links here)
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../../../../shared/AuthContext.jsx';

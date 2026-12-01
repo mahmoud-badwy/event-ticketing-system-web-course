@@ -3,7 +3,7 @@
     "/bookings/events/{eventId}/checkout": {
       "get": {
         "tags": [
-          "Bookings (S4)"
+          "Bookings"
         ],
         "summary": "A5 — Checkout data: published event and remaining tickets per type (attendee)",
         "security": [
@@ -28,7 +28,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Checkout"
+                  "$ref": "#/components/schemas/BookingCheckout"
                 }
               }
             }
@@ -38,7 +38,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -48,7 +48,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -58,7 +58,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -68,7 +68,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -79,7 +79,7 @@
     "/bookings": {
       "post": {
         "tags": [
-          "Bookings (S4)"
+          "Bookings"
         ],
         "summary": "A5 — Book tickets with simulated checkout (attendee)",
         "description": "Runs in a MongoDB transaction. Each ticket type is decremented with one atomic conditional update (remainingQuantity >= quantity), so capacity can never be exceeded, even with simultaneous requests. Sending the same idempotencyKey again with the same items returns the original booking (200) instead of creating a new one.",
@@ -93,7 +93,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/S4BookingRequest"
+                "$ref": "#/components/schemas/BookingBookingRequest"
               }
             }
           }
@@ -107,7 +107,7 @@
                   "type": "object",
                   "properties": {
                     "booking": {
-                      "$ref": "#/components/schemas/S4BookingWithTickets"
+                      "$ref": "#/components/schemas/BookingBookingWithTickets"
                     }
                   }
                 }
@@ -122,7 +122,7 @@
                   "type": "object",
                   "properties": {
                     "booking": {
-                      "$ref": "#/components/schemas/S4BookingWithTickets"
+                      "$ref": "#/components/schemas/BookingBookingWithTickets"
                     }
                   }
                 }
@@ -134,7 +134,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -144,7 +144,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -154,7 +154,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -164,7 +164,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -174,7 +174,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -185,7 +185,7 @@
     "/bookings/mine": {
       "get": {
         "tags": [
-          "Bookings (S4)"
+          "Bookings"
         ],
         "summary": "A6 — My bookings with event details and my own tickets (attendee)",
         "security": [
@@ -226,11 +226,11 @@
                     "bookings": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/S4MyBooking"
+                        "$ref": "#/components/schemas/BookingMyBooking"
                       }
                     },
                     "pagination": {
-                      "$ref": "#/components/schemas/S4Pagination"
+                      "$ref": "#/components/schemas/BookingPagination"
                     }
                   }
                 }
@@ -242,7 +242,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -252,7 +252,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -262,7 +262,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -273,7 +273,7 @@
     "/bookings/{bookingId}/cancel": {
       "post": {
         "tags": [
-          "Bookings (S4)"
+          "Bookings"
         ],
         "summary": "A6 — Cancel my whole booking (attendee)",
         "description": "Allowed only before the event starts and if no ticket was used. Tickets become cancelled and quantities are returned to stock exactly once.",
@@ -302,7 +302,7 @@
                   "type": "object",
                   "properties": {
                     "booking": {
-                      "$ref": "#/components/schemas/S4Booking"
+                      "$ref": "#/components/schemas/BookingBooking"
                     }
                   }
                 }
@@ -314,7 +314,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -324,7 +324,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -334,7 +334,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -344,7 +344,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -354,7 +354,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -365,7 +365,7 @@
     "/bookings/organizer/events": {
       "get": {
         "tags": [
-          "Bookings (S4)"
+          "Bookings"
         ],
         "summary": "O5 — My events with sold/capacity counts (organizer)",
         "security": [
@@ -406,11 +406,11 @@
                     "events": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/S4EventSales"
+                        "$ref": "#/components/schemas/BookingEventSales"
                       }
                     },
                     "pagination": {
-                      "$ref": "#/components/schemas/S4Pagination"
+                      "$ref": "#/components/schemas/BookingPagination"
                     }
                   }
                 }
@@ -422,7 +422,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -432,7 +432,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -442,7 +442,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -453,7 +453,7 @@
     "/bookings/organizer/events/{eventId}": {
       "get": {
         "tags": [
-          "Bookings (S4)"
+          "Bookings"
         ],
         "summary": "O5 — Bookings and attendee list for one of my events (organizer)",
         "description": "Ticket codes are never returned here; only ticket and check-in counts.",
@@ -499,7 +499,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4EventBookings"
+                  "$ref": "#/components/schemas/BookingEventBookings"
                 }
               }
             }
@@ -509,7 +509,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -519,7 +519,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -529,7 +529,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -539,7 +539,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S4Error"
+                  "$ref": "#/components/schemas/BookingError"
                 }
               }
             }
@@ -550,7 +550,7 @@
   },
   "components": {
     "schemas": {
-      "S4Pagination": {
+      "BookingPagination": {
         "type": "object",
         "properties": {
           "page": {
@@ -564,7 +564,7 @@
           }
         }
       },
-      "S4Error": {
+      "BookingError": {
         "type": "object",
         "properties": {
           "message": {
@@ -572,7 +572,7 @@
           }
         }
       },
-      "S4BookingRequest": {
+      "BookingBookingRequest": {
         "type": "object",
         "required": [
           "eventId",
@@ -624,7 +624,7 @@
           "idempotencyKey": "3f1c9a2e-7d4b-4c55-9a51-0b7f6d2e8c11"
         }
       },
-      "S4Booking": {
+      "BookingBooking": {
         "type": "object",
         "properties": {
           "_id": {
@@ -686,10 +686,10 @@
           }
         }
       },
-      "S4BookingWithTickets": {
+      "BookingBookingWithTickets": {
         "allOf": [
           {
-            "$ref": "#/components/schemas/S4Booking"
+            "$ref": "#/components/schemas/BookingBooking"
           },
           {
             "type": "object",
@@ -726,10 +726,10 @@
           }
         ]
       },
-      "S4MyBooking": {
+      "BookingMyBooking": {
         "allOf": [
           {
-            "$ref": "#/components/schemas/S4BookingWithTickets"
+            "$ref": "#/components/schemas/BookingBookingWithTickets"
           },
           {
             "type": "object",
@@ -765,7 +765,7 @@
           }
         ]
       },
-      "S4Checkout": {
+      "BookingCheckout": {
         "type": "object",
         "properties": {
           "event": {
@@ -821,7 +821,7 @@
           }
         }
       },
-      "S4EventSales": {
+      "BookingEventSales": {
         "allOf": [
           {
             "type": "object",
@@ -866,7 +866,7 @@
           }
         ]
       },
-      "S4EventBookings": {
+      "BookingEventBookings": {
         "type": "object",
         "properties": {
           "event": {
@@ -897,7 +897,7 @@
             }
           },
           "pagination": {
-            "$ref": "#/components/schemas/S4Pagination"
+            "$ref": "#/components/schemas/BookingPagination"
           },
           "totals": {
             "type": "object",
@@ -948,7 +948,7 @@
             "items": {
               "allOf": [
                 {
-                  "$ref": "#/components/schemas/S4Booking"
+                  "$ref": "#/components/schemas/BookingBooking"
                 },
                 {
                   "type": "object",

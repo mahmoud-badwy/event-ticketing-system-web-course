@@ -4,7 +4,7 @@ import { assertObjectId, validateEventInput, validateTicketTypeInput, validateCa
 import * as events from '../services/events.js';
 import { parsePagination } from '../utils/pagination.js';
 
-// S2 organizer endpoints (O2 create, O3 ticket types, O4 edit/cancel).
+// event management organizer endpoints (O2 create, O3 ticket types, O4 edit/cancel).
 // Every route runs after authenticate + requireRole('organizer'), so
 // req.user is a verified organizer. The owner always comes from req.user,
 // never from the request body.

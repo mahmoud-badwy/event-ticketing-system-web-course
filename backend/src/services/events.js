@@ -2,10 +2,10 @@ import mongoose from 'mongoose';
 import { Event, TicketType, Booking, Ticket } from '../models/index.js';
 import { HttpError } from '../utils/errors.js';
 
-// S2 domain logic that changes inventory or event state. Every operation runs
+// event management domain logic that changes inventory or event state. Every operation runs
 // in one MongoDB transaction and starts with a guarded write on the event
 // (incrementing inventoryVersion), as docs/proposed-team-schema.md requires.
-// Bookings (S4) do the same, so a booking and an organizer change to the same
+// Bookings (booking) do the same, so a booking and an organizer change to the same
 // event can never interleave: MongoDB makes one of them retry.
 
 async function inTransaction(work) {

@@ -759,6 +759,1768 @@
         }
       }
     },
+    "/bookings/events/{eventId}/checkout": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "A5 — Checkout data: published event and remaining tickets per type (attendee)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Checkout data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingCheckout"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid event ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event not found or not published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings": {
+      "post": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "A5 — Book tickets with simulated checkout (attendee)",
+        "description": "Runs in a MongoDB transaction. Each ticket type is decremented with one atomic conditional update (remainingQuantity >= quantity), so capacity can never be exceeded, even with simultaneous requests. Sending the same idempotencyKey again with the same items returns the original booking (200) instead of creating a new one.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingBookingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Retry of an earlier request: original booking returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "booking": {
+                      "$ref": "#/components/schemas/BookingBookingWithTickets"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Booking created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "booking": {
+                      "$ref": "#/components/schemas/BookingBookingWithTickets"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or ticket type not in this event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not enough tickets left, event not open for booking, or key reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/mine": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "A6 — My bookings with event details and my own tickets (attendee)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "My bookings, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "bookings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BookingMyBooking"
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/BookingPagination"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid page or limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{bookingId}/cancel": {
+      "post": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "A6 — Cancel my whole booking (attendee)",
+        "description": "Allowed only before the event starts and if no ticket was used. Tickets become cancelled and quantities are returned to stock exactly once.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "booking": {
+                      "$ref": "#/components/schemas/BookingBooking"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid booking ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Booking not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already cancelled, event started, or a ticket was used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/organizer/events": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "O5 — My events with sold/capacity counts (organizer)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "My events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BookingEventSales"
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/BookingPagination"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid page or limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/organizer/events/{eventId}": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "O5 — Bookings and attendee list for one of my events (organizer)",
+        "description": "Ticket codes are never returned here; only ticket and check-in counts.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bookings and attendees",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingEventBookings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid event ID, page or limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong role or not your event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attendee/events": {
+      "get": {
+        "tags": [
+          "Attendee discovery"
+        ],
+        "summary": "List upcoming published events (A2) with search (A3) and filters (A4)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Text matched against title, venue and description (max 100 chars)",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Category slug (case-insensitive)",
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Earliest start date, inclusive (UTC, YYYY-MM-DD)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Latest start date, inclusive (UTC, YYYY-MM-DD)",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/DiscoveryPage"
+          },
+          {
+            "$ref": "#/components/parameters/DiscoveryLimit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of events, soonest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DiscoveryEventCard"
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/DiscoveryPagination"
+                    }
+                  },
+                  "required": [
+                    "events",
+                    "pagination"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/DiscoveryBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/DiscoveryUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/DiscoveryForbidden"
+          }
+        },
+        "description": "Only published events that have not started yet. Unknown query parameters return 400."
+      }
+    },
+    "/attendee/events/categories": {
+      "get": {
+        "tags": [
+          "Attendee discovery"
+        ],
+        "summary": "Categories that currently have upcoming events",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sorted category slugs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/DiscoveryUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/DiscoveryForbidden"
+          }
+        }
+      }
+    },
+    "/attendee/events/{eventId}": {
+      "get": {
+        "tags": [
+          "Attendee discovery"
+        ],
+        "summary": "Event details with ticket types (read-only)",
+        "description": "Only published events that have not started yet; anything else returns 404.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DiscoveryEventId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "$ref": "#/components/schemas/DiscoveryEventDetail"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/DiscoveryBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/DiscoveryUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/DiscoveryForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DiscoveryNotFound"
+          }
+        }
+      }
+    },
+    "/attendee/events/{eventId}/comments": {
+      "get": {
+        "tags": [
+          "Attendee discovery"
+        ],
+        "summary": "List the comments of an event, newest first (A8)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DiscoveryEventId"
+          },
+          {
+            "$ref": "#/components/parameters/DiscoveryPage"
+          },
+          {
+            "$ref": "#/components/parameters/DiscoveryLimit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comments, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comments": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EventComment"
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/DiscoveryPagination"
+                    }
+                  },
+                  "required": [
+                    "comments",
+                    "pagination"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/DiscoveryBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/DiscoveryUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/DiscoveryForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DiscoveryNotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Attendee discovery"
+        ],
+        "summary": "Add a comment to an event (A8)",
+        "description": "The author is always the authenticated attendee. The body may only contain text.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DiscoveryEventId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                }
+              },
+              "example": {
+                "text": "Great sound and a friendly crowd."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comment": {
+                      "$ref": "#/components/schemas/EventComment"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/DiscoveryBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/DiscoveryUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/DiscoveryForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DiscoveryNotFound"
+          },
+          "429": {
+            "description": "Comment rate limit exceeded"
+          }
+        }
+      }
+    },
+    "/attendee/events/{eventId}/comments/summary": {
+      "get": {
+        "tags": [
+          "Attendee discovery"
+        ],
+        "summary": "Generate AI summary of up to 30 recent comments",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DiscoveryEventId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Summary or null when no comments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "summary",
+                    "count"
+                  ],
+                  "properties": {
+                    "summary": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "count": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/DiscoveryUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/DiscoveryForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/DiscoveryNotFound"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          },
+          "502": {
+            "description": "AI provider unavailable"
+          },
+          "503": {
+            "description": "AI not configured"
+          }
+        }
+      }
+    },
+    "/event-engagement/organizer/events": {
+      "get": {
+        "tags": [
+          "Event engagement"
+        ],
+        "summary": "List own published events for check-in",
+        "description": "Organizer only. Includes the check-in cutoff for each event.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "events",
+                    "pagination"
+                  ],
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EngagementOrganizerEvent"
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pagination input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or eligibility check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/event-engagement/organizer/events/{eventId}/check-in": {
+      "post": {
+        "tags": [
+          "Event engagement"
+        ],
+        "summary": "Check in a ticket by code",
+        "description": "Organizer only. The event must be owned and published, the booking confirmed, and the ticket valid within the event check-in window. A repeated request returns 409.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "checkedInAt"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "used"
+                      ]
+                    },
+                    "checkedInAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID or request input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or eligibility check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource unavailable for this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, time window or duplicate conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "description": "Event ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{64}$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/event-engagement/organizer/events/{eventId}/no-shows": {
+      "get": {
+        "tags": [
+          "Event engagement"
+        ],
+        "summary": "List bookings eligible for a no-show report",
+        "description": "Organizer only, after the check-in cutoff. One representative confirmed booking per attendee/event, valid tickets required and no used ticket across any of that attendee's confirmed bookings for the event. Paginated.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "bookings",
+                    "pagination"
+                  ],
+                  "properties": {
+                    "bookings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EngagementNoShowBooking"
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID or request input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or eligibility check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource unavailable for this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, time window or duplicate conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "description": "Event ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/event-engagement/organizer/events/{eventId}/no-shows/{bookingId}": {
+      "post": {
+        "tags": [
+          "Event engagement"
+        ],
+        "summary": "Submit a private no-show report",
+        "description": "Organizer only, after the check-in cutoff. Selected confirmed booking must have valid tickets; attendee must have no used tickets across all confirmed bookings for this event. One private report per attendee/event.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Report created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementReportReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID or request input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or eligibility check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource unavailable for this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, time window or duplicate conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "description": "Event ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "description": "Booking ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "details": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "details": "No tickets checked in by the cutoff."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/event-engagement/attendee/events": {
+      "get": {
+        "tags": [
+          "Event engagement"
+        ],
+        "summary": "List booked events for feedback",
+        "description": "Attendee only. Includes own rating, aggregate rating, the ability to rate, and available report reasons.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "events",
+                    "pagination"
+                  ],
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EngagementAttendeeEvent"
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pagination input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or eligibility check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/event-engagement/attendee/events/{eventId}/rating": {
+      "put": {
+        "tags": [
+          "Event engagement"
+        ],
+        "summary": "Create or update own rating",
+        "description": "Attendee only. Requires a used ticket in a confirmed booking for this event. One rating per event and attendee.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "score",
+                    "ratings"
+                  ],
+                  "properties": {
+                    "score": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 5
+                    },
+                    "ratings": {
+                      "$ref": "#/components/schemas/EngagementRatingSummary"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID or request input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or eligibility check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource unavailable for this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "description": "Event ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "score"
+                ],
+                "properties": {
+                  "score": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "score": 4
+              }
+            }
+          }
+        }
+      }
+    },
+    "/event-engagement/attendee/events/{eventId}/flags": {
+      "post": {
+        "tags": [
+          "Event engagement"
+        ],
+        "summary": "Submit a private organizer report",
+        "description": "Attendee only. Requires a booking for this event. The organizer is resolved by the server. Cancelled without notice is available for cancelled events and records the attendee’s allegation.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Report created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementReportReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID or request input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or eligibility check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource unavailable for this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "State, time window or duplicate conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "description": "Event ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "cancelled_without_notice",
+                      "misrepresentation"
+                    ]
+                  },
+                  "details": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "reason": "misrepresentation",
+                "details": "The location differed from the listing."
+              }
+            }
+          }
+        }
+      }
+    },
     "/events": {
       "post": {
         "tags": [
@@ -1715,1768 +3477,6 @@
           }
         }
       }
-    },
-    "/attendee/events": {
-      "get": {
-        "tags": [
-          "Attendee discovery (S3)"
-        ],
-        "summary": "List upcoming published events (A2) with search (A3) and filters (A4)",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "q",
-            "in": "query",
-            "description": "Text matched against title, venue and description (max 100 chars)",
-            "schema": {
-              "type": "string",
-              "maxLength": 100
-            }
-          },
-          {
-            "name": "category",
-            "in": "query",
-            "description": "Category slug (case-insensitive)",
-            "schema": {
-              "type": "string",
-              "maxLength": 60
-            }
-          },
-          {
-            "name": "from",
-            "in": "query",
-            "description": "Earliest start date, inclusive (UTC, YYYY-MM-DD)",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
-          },
-          {
-            "name": "to",
-            "in": "query",
-            "description": "Latest start date, inclusive (UTC, YYYY-MM-DD)",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/S3Page"
-          },
-          {
-            "$ref": "#/components/parameters/S3Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A page of events, soonest first",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "events": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/DiscoveryEventCard"
-                      }
-                    },
-                    "pagination": {
-                      "$ref": "#/components/schemas/S3Pagination"
-                    }
-                  },
-                  "required": [
-                    "events",
-                    "pagination"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/S3BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/S3Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/S3Forbidden"
-          }
-        },
-        "description": "Only published events that have not started yet. Unknown query parameters return 400."
-      }
-    },
-    "/attendee/events/categories": {
-      "get": {
-        "tags": [
-          "Attendee discovery (S3)"
-        ],
-        "summary": "Categories that currently have upcoming events",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Sorted category slugs",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "categories": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/S3Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/S3Forbidden"
-          }
-        }
-      }
-    },
-    "/attendee/events/{eventId}": {
-      "get": {
-        "tags": [
-          "Attendee discovery (S3)"
-        ],
-        "summary": "Event details with ticket types (read-only)",
-        "description": "Only published events that have not started yet; anything else returns 404.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/S3EventId"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The event",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "event": {
-                      "$ref": "#/components/schemas/DiscoveryEventDetail"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/S3BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/S3Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/S3Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/S3NotFound"
-          }
-        }
-      }
-    },
-    "/attendee/events/{eventId}/comments": {
-      "get": {
-        "tags": [
-          "Attendee discovery (S3)"
-        ],
-        "summary": "List the comments of an event, newest first (A8)",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/S3EventId"
-          },
-          {
-            "$ref": "#/components/parameters/S3Page"
-          },
-          {
-            "$ref": "#/components/parameters/S3Limit"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Comments, newest first",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "comments": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/EventComment"
-                      }
-                    },
-                    "pagination": {
-                      "$ref": "#/components/schemas/S3Pagination"
-                    }
-                  },
-                  "required": [
-                    "comments",
-                    "pagination"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/S3BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/S3Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/S3Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/S3NotFound"
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Attendee discovery (S3)"
-        ],
-        "summary": "Add a comment to an event (A8)",
-        "description": "The author is always the authenticated attendee. The body may only contain text.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/S3EventId"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "text"
-                ],
-                "properties": {
-                  "text": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 2000
-                  }
-                }
-              },
-              "example": {
-                "text": "Great sound and a friendly crowd."
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "comment": {
-                      "$ref": "#/components/schemas/EventComment"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/S3BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/S3Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/S3Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/S3NotFound"
-          },
-          "429": {
-            "description": "Comment rate limit exceeded"
-          }
-        }
-      }
-    },
-    "/attendee/events/{eventId}/comments/summary": {
-      "get": {
-        "tags": [
-          "Attendee discovery (S3)"
-        ],
-        "summary": "Generate AI summary of up to 30 recent comments",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/S3EventId"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Summary or null when no comments",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "summary",
-                    "count"
-                  ],
-                  "properties": {
-                    "summary": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "count": {
-                      "type": "integer"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/S3Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/S3Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/S3NotFound"
-          },
-          "429": {
-            "description": "Rate limit exceeded"
-          },
-          "502": {
-            "description": "AI provider unavailable"
-          },
-          "503": {
-            "description": "AI not configured"
-          }
-        }
-      }
-    },
-    "/bookings/events/{eventId}/checkout": {
-      "get": {
-        "tags": [
-          "Bookings (S4)"
-        ],
-        "summary": "A5 — Checkout data: published event and remaining tickets per type (attendee)",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "eventId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Checkout data",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Checkout"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid event ID",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Wrong role",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Event not found or not published",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/bookings": {
-      "post": {
-        "tags": [
-          "Bookings (S4)"
-        ],
-        "summary": "A5 — Book tickets with simulated checkout (attendee)",
-        "description": "Runs in a MongoDB transaction. Each ticket type is decremented with one atomic conditional update (remainingQuantity >= quantity), so capacity can never be exceeded, even with simultaneous requests. Sending the same idempotencyKey again with the same items returns the original booking (200) instead of creating a new one.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/S4BookingRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Retry of an earlier request: original booking returned",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "booking": {
-                      "$ref": "#/components/schemas/S4BookingWithTickets"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "201": {
-            "description": "Booking created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "booking": {
-                      "$ref": "#/components/schemas/S4BookingWithTickets"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input or ticket type not in this event",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Wrong role",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Event not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Not enough tickets left, event not open for booking, or key reused for a different request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/bookings/mine": {
-      "get": {
-        "tags": [
-          "Bookings (S4)"
-        ],
-        "summary": "A6 — My bookings with event details and my own tickets (attendee)",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 10000,
-              "default": 1
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "My bookings, newest first",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "bookings": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/S4MyBooking"
-                      }
-                    },
-                    "pagination": {
-                      "$ref": "#/components/schemas/S4Pagination"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid page or limit",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Wrong role",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/bookings/{bookingId}/cancel": {
-      "post": {
-        "tags": [
-          "Bookings (S4)"
-        ],
-        "summary": "A6 — Cancel my whole booking (attendee)",
-        "description": "Allowed only before the event starts and if no ticket was used. Tickets become cancelled and quantities are returned to stock exactly once.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "bookingId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Cancelled booking",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "booking": {
-                      "$ref": "#/components/schemas/S4Booking"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid booking ID",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Wrong role",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Booking not found (or not yours)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Already cancelled, event started, or a ticket was used",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/bookings/organizer/events": {
-      "get": {
-        "tags": [
-          "Bookings (S4)"
-        ],
-        "summary": "O5 — My events with sold/capacity counts (organizer)",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 10000,
-              "default": 1
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "My events",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "events": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/S4EventSales"
-                      }
-                    },
-                    "pagination": {
-                      "$ref": "#/components/schemas/S4Pagination"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid page or limit",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Wrong role",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/bookings/organizer/events/{eventId}": {
-      "get": {
-        "tags": [
-          "Bookings (S4)"
-        ],
-        "summary": "O5 — Bookings and attendee list for one of my events (organizer)",
-        "description": "Ticket codes are never returned here; only ticket and check-in counts.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "eventId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-f0-9]{24}$"
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 10000,
-              "default": 1
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Bookings and attendees",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4EventBookings"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid event ID, page or limit",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Wrong role or not your event",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Event not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S4Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/s5/organizer/events": {
-      "get": {
-        "tags": [
-          "S5"
-        ],
-        "summary": "List own published events for check-in",
-        "description": "Organizer only. Includes the check-in cutoff for each event.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "events",
-                    "pagination"
-                  ],
-                  "properties": {
-                    "events": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/S5OrganizerEvent"
-                      }
-                    },
-                    "pagination": {
-                      "type": "object",
-                      "required": [
-                        "page",
-                        "limit",
-                        "hasMore"
-                      ],
-                      "properties": {
-                        "page": {
-                          "type": "integer"
-                        },
-                        "limit": {
-                          "type": "integer"
-                        },
-                        "hasMore": {
-                          "type": "boolean"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid pagination input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Role or eligibility check failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 10000,
-              "default": 1
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
-          }
-        ]
-      }
-    },
-    "/s5/organizer/events/{eventId}/check-in": {
-      "post": {
-        "tags": [
-          "S5"
-        ],
-        "summary": "Check in a ticket by code",
-        "description": "Organizer only. The event must be owned and published, the booking confirmed, and the ticket valid within the event check-in window. A repeated request returns 409.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "status",
-                    "checkedInAt"
-                  ],
-                  "properties": {
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "used"
-                      ]
-                    },
-                    "checkedInAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid ID or request input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Role or eligibility check failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource unavailable for this request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "State, time window or duplicate conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "eventId",
-            "in": "path",
-            "required": true,
-            "description": "Event ID",
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-fA-F0-9]{24}$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "code"
-                ],
-                "properties": {
-                  "code": {
-                    "type": "string",
-                    "pattern": "^[a-fA-F0-9]{64}$"
-                  }
-                },
-                "additionalProperties": false
-              },
-              "example": {
-                "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/s5/organizer/events/{eventId}/no-shows": {
-      "get": {
-        "tags": [
-          "S5"
-        ],
-        "summary": "List bookings eligible for a no-show report",
-        "description": "Organizer only, after the check-in cutoff. One representative confirmed booking per attendee/event, valid tickets required and no used ticket across any of that attendee's confirmed bookings for the event. Paginated.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "bookings",
-                    "pagination"
-                  ],
-                  "properties": {
-                    "bookings": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/S5NoShowBooking"
-                      }
-                    },
-                    "pagination": {
-                      "type": "object",
-                      "required": [
-                        "page",
-                        "limit",
-                        "hasMore"
-                      ],
-                      "properties": {
-                        "page": {
-                          "type": "integer"
-                        },
-                        "limit": {
-                          "type": "integer"
-                        },
-                        "hasMore": {
-                          "type": "boolean"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid ID or request input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Role or eligibility check failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource unavailable for this request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "State, time window or duplicate conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "eventId",
-            "in": "path",
-            "required": true,
-            "description": "Event ID",
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-fA-F0-9]{24}$"
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 10000,
-              "default": 1
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
-          }
-        ]
-      }
-    },
-    "/s5/organizer/events/{eventId}/no-shows/{bookingId}": {
-      "post": {
-        "tags": [
-          "S5"
-        ],
-        "summary": "Submit a private no-show report",
-        "description": "Organizer only, after the check-in cutoff. Selected confirmed booking must have valid tickets; attendee must have no used tickets across all confirmed bookings for this event. One private report per attendee/event.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Report created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5ReportReceipt"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid ID or request input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Role or eligibility check failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource unavailable for this request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "State, time window or duplicate conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "eventId",
-            "in": "path",
-            "required": true,
-            "description": "Event ID",
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-fA-F0-9]{24}$"
-            }
-          },
-          {
-            "name": "bookingId",
-            "in": "path",
-            "required": true,
-            "description": "Booking ID",
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-fA-F0-9]{24}$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [],
-                "properties": {
-                  "details": {
-                    "type": "string",
-                    "maxLength": 1000
-                  }
-                },
-                "additionalProperties": false
-              },
-              "example": {
-                "details": "No tickets checked in by the cutoff."
-              }
-            }
-          }
-        }
-      }
-    },
-    "/s5/attendee/events": {
-      "get": {
-        "tags": [
-          "S5"
-        ],
-        "summary": "List booked events for feedback",
-        "description": "Attendee only. Includes own rating, aggregate rating, the ability to rate, and available report reasons.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "events",
-                    "pagination"
-                  ],
-                  "properties": {
-                    "events": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/S5AttendeeEvent"
-                      }
-                    },
-                    "pagination": {
-                      "type": "object",
-                      "required": [
-                        "page",
-                        "limit",
-                        "hasMore"
-                      ],
-                      "properties": {
-                        "page": {
-                          "type": "integer"
-                        },
-                        "limit": {
-                          "type": "integer"
-                        },
-                        "hasMore": {
-                          "type": "boolean"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid pagination input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Role or eligibility check failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 10000,
-              "default": 1
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
-          }
-        ]
-      }
-    },
-    "/s5/attendee/events/{eventId}/rating": {
-      "put": {
-        "tags": [
-          "S5"
-        ],
-        "summary": "Create or update own rating",
-        "description": "Attendee only. Requires a used ticket in a confirmed booking for this event. One rating per event and attendee.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "score",
-                    "ratings"
-                  ],
-                  "properties": {
-                    "score": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 5
-                    },
-                    "ratings": {
-                      "$ref": "#/components/schemas/S5RatingSummary"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid ID or request input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Role or eligibility check failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource unavailable for this request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "eventId",
-            "in": "path",
-            "required": true,
-            "description": "Event ID",
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-fA-F0-9]{24}$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "score"
-                ],
-                "properties": {
-                  "score": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 5
-                  }
-                },
-                "additionalProperties": false
-              },
-              "example": {
-                "score": 4
-              }
-            }
-          }
-        }
-      }
-    },
-    "/s5/attendee/events/{eventId}/flags": {
-      "post": {
-        "tags": [
-          "S5"
-        ],
-        "summary": "Submit a private organizer report",
-        "description": "Attendee only. Requires a booking for this event. The organizer is resolved by the server. Cancelled without notice is available for cancelled events and records the attendee’s allegation.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Report created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5ReportReceipt"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid ID or request input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Role or eligibility check failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource unavailable for this request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "State, time window or duplicate conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S5Error"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "eventId",
-            "in": "path",
-            "required": true,
-            "description": "Event ID",
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-fA-F0-9]{24}$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "reason"
-                ],
-                "properties": {
-                  "reason": {
-                    "type": "string",
-                    "enum": [
-                      "cancelled_without_notice",
-                      "misrepresentation"
-                    ]
-                  },
-                  "details": {
-                    "type": "string",
-                    "maxLength": 1000
-                  }
-                },
-                "additionalProperties": false
-              },
-              "example": {
-                "reason": "misrepresentation",
-                "details": "The location differed from the listing."
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -3521,6 +3521,734 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "BookingPagination": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BookingError": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "BookingBookingRequest": {
+        "type": "object",
+        "required": [
+          "eventId",
+          "items",
+          "idempotencyKey"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "required": [
+                "ticketTypeId",
+                "quantity"
+              ],
+              "properties": {
+                "ticketTypeId": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{24}$"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10
+                }
+              }
+            }
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{8,128}$",
+            "description": "Random ID created by the client for this checkout (e.g. crypto.randomUUID())"
+          }
+        },
+        "example": {
+          "eventId": "6b0dba84be58899a6e9050c6",
+          "items": [
+            {
+              "ticketTypeId": "6b0dba84be58899a6e9050c7",
+              "quantity": 2
+            }
+          ],
+          "idempotencyKey": "3f1c9a2e-7d4b-4c55-9a51-0b7f6d2e8c11"
+        }
+      },
+      "BookingBooking": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "eventId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ticketTypeId": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{24}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "unitPriceMinor": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Price in piastres at booking time"
+                }
+              }
+            }
+          },
+          "totalMinor": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "EGP"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "cancelled"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "BookingBookingWithTickets": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookingBooking"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tickets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "_id": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{24}$"
+                    },
+                    "ticketTypeId": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{24}$"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "64-char code shown at check-in (only to the ticket owner)"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "valid",
+                        "used",
+                        "cancelled"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "BookingMyBooking": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BookingBookingWithTickets"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "object",
+                "properties": {
+                  "_id": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "startsAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "venue": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "draft",
+                      "published",
+                      "cancelled"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "BookingCheckout": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "object",
+            "properties": {
+              "_id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "startsAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "venue": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "published",
+                  "cancelled"
+                ]
+              }
+            }
+          },
+          "bookingOpen": {
+            "type": "boolean"
+          },
+          "ticketTypes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{24}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "priceMinor": {
+                  "type": "integer"
+                },
+                "remainingQuantity": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "BookingEventSales": {
+        "allOf": [
+          {
+            "type": "object",
+            "properties": {
+              "_id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "startsAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "venue": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "published",
+                  "cancelled"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "properties": {
+              "capacity": {
+                "type": "integer"
+              },
+              "sold": {
+                "type": "integer"
+              },
+              "remaining": {
+                "type": "integer"
+              }
+            }
+          }
+        ]
+      },
+      "BookingEventBookings": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "object",
+            "properties": {
+              "_id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "startsAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "venue": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "published",
+                  "cancelled"
+                ]
+              }
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/BookingPagination"
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "capacity": {
+                "type": "integer"
+              },
+              "sold": {
+                "type": "integer"
+              },
+              "remaining": {
+                "type": "integer"
+              },
+              "activeBookings": {
+                "type": "integer"
+              }
+            }
+          },
+          "ticketTypes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{24}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "priceMinor": {
+                  "type": "integer"
+                },
+                "capacity": {
+                  "type": "integer"
+                },
+                "sold": {
+                  "type": "integer"
+                },
+                "remaining": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "bookings": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/BookingBooking"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "attendee": {
+                      "type": "object",
+                      "properties": {
+                        "_id": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{24}$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "ticketCount": {
+                      "type": "integer"
+                    },
+                    "usedCount": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "DiscoveryError": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "DiscoveryEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "venue": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "organizer": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "DiscoveryEventCard": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DiscoveryEvent"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "fromPriceMinor": {
+                "type": "integer",
+                "nullable": true,
+                "description": "Lowest ticket price in piastres; null when no ticket types exist"
+              },
+              "available": {
+                "type": "integer",
+                "description": "Tickets remaining across all types"
+              }
+            }
+          }
+        ]
+      },
+      "DiscoveryEventDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DiscoveryEvent"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "description": {
+                "type": "string"
+              },
+              "ticketTypes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "priceMinor": {
+                      "type": "integer",
+                      "description": "Price in piastres (100 per EGP)"
+                    },
+                    "remainingQuantity": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "EventComment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "author": {
+            "type": "string",
+            "description": "Author's display name"
+          }
+        }
+      },
+      "DiscoveryPagination": {
+        "type": "object",
+        "required": [
+          "page",
+          "limit",
+          "hasMore"
+        ],
+        "properties": {
+          "page": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EngagementError": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "EngagementOrganizerEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "startsAt",
+          "status",
+          "checkInEndsAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "cancelled"
+            ]
+          },
+          "checkInEndsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EngagementAttendeeEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "startsAt",
+          "status",
+          "canRate",
+          "ownScore",
+          "ratings",
+          "reportReasons"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "cancelled"
+            ]
+          },
+          "canRate": {
+            "type": "boolean"
+          },
+          "ownScore": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "nullable": true
+          },
+          "ratings": {
+            "$ref": "#/components/schemas/EngagementRatingSummary"
+          },
+          "reportReasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cancelled_without_notice",
+                "misrepresentation"
+              ]
+            }
+          }
+        }
+      },
+      "EngagementRatingSummary": {
+        "type": "object",
+        "required": [
+          "average",
+          "count"
+        ],
+        "properties": {
+          "average": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 5
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "EngagementNoShowBooking": {
+        "type": "object",
+        "required": [
+          "id",
+          "attendeeName"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "attendeeName": {
+            "type": "string"
+          }
+        }
+      },
+      "EngagementReportReceipt": {
+        "type": "object",
+        "required": [
+          "id",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no_show",
+              "cancelled_without_notice",
+              "misrepresentation"
+            ]
           }
         }
       },
@@ -3828,738 +4556,10 @@
             }
           }
         }
-      },
-      "S3Error": {
-        "type": "object",
-        "properties": {
-          "message": {
-            "type": "string"
-          }
-        }
-      },
-      "DiscoveryEvent": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "category": {
-            "type": "string"
-          },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "venue": {
-            "type": "string"
-          },
-          "imageUrl": {
-            "type": "string"
-          },
-          "organizer": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              }
-            }
-          }
-        }
-      },
-      "DiscoveryEventCard": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/DiscoveryEvent"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "fromPriceMinor": {
-                "type": "integer",
-                "nullable": true,
-                "description": "Lowest ticket price in piastres; null when no ticket types exist"
-              },
-              "available": {
-                "type": "integer",
-                "description": "Tickets remaining across all types"
-              }
-            }
-          }
-        ]
-      },
-      "DiscoveryEventDetail": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/DiscoveryEvent"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "description": {
-                "type": "string"
-              },
-              "ticketTypes": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "priceMinor": {
-                      "type": "integer",
-                      "description": "Price in piastres (100 per EGP)"
-                    },
-                    "remainingQuantity": {
-                      "type": "integer"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      },
-      "EventComment": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "text": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "author": {
-            "type": "string",
-            "description": "Author's display name"
-          }
-        }
-      },
-      "S3Pagination": {
-        "type": "object",
-        "required": [
-          "page",
-          "limit",
-          "hasMore"
-        ],
-        "properties": {
-          "page": {
-            "type": "integer"
-          },
-          "limit": {
-            "type": "integer"
-          },
-          "hasMore": {
-            "type": "boolean"
-          }
-        }
-      },
-      "S4Pagination": {
-        "type": "object",
-        "properties": {
-          "page": {
-            "type": "integer"
-          },
-          "limit": {
-            "type": "integer"
-          },
-          "hasMore": {
-            "type": "boolean"
-          }
-        }
-      },
-      "S4Error": {
-        "type": "object",
-        "properties": {
-          "message": {
-            "type": "string"
-          }
-        }
-      },
-      "S4BookingRequest": {
-        "type": "object",
-        "required": [
-          "eventId",
-          "items",
-          "idempotencyKey"
-        ],
-        "properties": {
-          "eventId": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{24}$"
-          },
-          "items": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 10,
-            "items": {
-              "type": "object",
-              "required": [
-                "ticketTypeId",
-                "quantity"
-              ],
-              "properties": {
-                "ticketTypeId": {
-                  "type": "string",
-                  "pattern": "^[a-f0-9]{24}$"
-                },
-                "quantity": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 10
-                }
-              }
-            }
-          },
-          "idempotencyKey": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9-]{8,128}$",
-            "description": "Random ID created by the client for this checkout (e.g. crypto.randomUUID())"
-          }
-        },
-        "example": {
-          "eventId": "6b0dba84be58899a6e9050c6",
-          "items": [
-            {
-              "ticketTypeId": "6b0dba84be58899a6e9050c7",
-              "quantity": 2
-            }
-          ],
-          "idempotencyKey": "3f1c9a2e-7d4b-4c55-9a51-0b7f6d2e8c11"
-        }
-      },
-      "S4Booking": {
-        "type": "object",
-        "properties": {
-          "_id": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{24}$"
-          },
-          "eventId": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{24}$"
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "ticketTypeId": {
-                  "type": "string",
-                  "pattern": "^[a-f0-9]{24}$"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "quantity": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "unitPriceMinor": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "description": "Price in piastres at booking time"
-                }
-              }
-            }
-          },
-          "totalMinor": {
-            "type": "integer"
-          },
-          "currency": {
-            "type": "string",
-            "enum": [
-              "EGP"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "confirmed",
-              "cancelled"
-            ]
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "cancelledAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          }
-        }
-      },
-      "S4BookingWithTickets": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/S4Booking"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "tickets": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "_id": {
-                      "type": "string",
-                      "pattern": "^[a-f0-9]{24}$"
-                    },
-                    "ticketTypeId": {
-                      "type": "string",
-                      "pattern": "^[a-f0-9]{24}$"
-                    },
-                    "code": {
-                      "type": "string",
-                      "description": "64-char code shown at check-in (only to the ticket owner)"
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "valid",
-                        "used",
-                        "cancelled"
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      },
-      "S4MyBooking": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/S4BookingWithTickets"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "event": {
-                "type": "object",
-                "properties": {
-                  "_id": {
-                    "type": "string",
-                    "pattern": "^[a-f0-9]{24}$"
-                  },
-                  "title": {
-                    "type": "string"
-                  },
-                  "startsAt": {
-                    "type": "string",
-                    "format": "date-time"
-                  },
-                  "venue": {
-                    "type": "string"
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": [
-                      "draft",
-                      "published",
-                      "cancelled"
-                    ]
-                  }
-                }
-              }
-            }
-          }
-        ]
-      },
-      "S4Checkout": {
-        "type": "object",
-        "properties": {
-          "event": {
-            "type": "object",
-            "properties": {
-              "_id": {
-                "type": "string",
-                "pattern": "^[a-f0-9]{24}$"
-              },
-              "title": {
-                "type": "string"
-              },
-              "startsAt": {
-                "type": "string",
-                "format": "date-time"
-              },
-              "venue": {
-                "type": "string"
-              },
-              "status": {
-                "type": "string",
-                "enum": [
-                  "draft",
-                  "published",
-                  "cancelled"
-                ]
-              }
-            }
-          },
-          "bookingOpen": {
-            "type": "boolean"
-          },
-          "ticketTypes": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "_id": {
-                  "type": "string",
-                  "pattern": "^[a-f0-9]{24}$"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "priceMinor": {
-                  "type": "integer"
-                },
-                "remainingQuantity": {
-                  "type": "integer"
-                }
-              }
-            }
-          }
-        }
-      },
-      "S4EventSales": {
-        "allOf": [
-          {
-            "type": "object",
-            "properties": {
-              "_id": {
-                "type": "string",
-                "pattern": "^[a-f0-9]{24}$"
-              },
-              "title": {
-                "type": "string"
-              },
-              "startsAt": {
-                "type": "string",
-                "format": "date-time"
-              },
-              "venue": {
-                "type": "string"
-              },
-              "status": {
-                "type": "string",
-                "enum": [
-                  "draft",
-                  "published",
-                  "cancelled"
-                ]
-              }
-            }
-          },
-          {
-            "type": "object",
-            "properties": {
-              "capacity": {
-                "type": "integer"
-              },
-              "sold": {
-                "type": "integer"
-              },
-              "remaining": {
-                "type": "integer"
-              }
-            }
-          }
-        ]
-      },
-      "S4EventBookings": {
-        "type": "object",
-        "properties": {
-          "event": {
-            "type": "object",
-            "properties": {
-              "_id": {
-                "type": "string",
-                "pattern": "^[a-f0-9]{24}$"
-              },
-              "title": {
-                "type": "string"
-              },
-              "startsAt": {
-                "type": "string",
-                "format": "date-time"
-              },
-              "venue": {
-                "type": "string"
-              },
-              "status": {
-                "type": "string",
-                "enum": [
-                  "draft",
-                  "published",
-                  "cancelled"
-                ]
-              }
-            }
-          },
-          "pagination": {
-            "$ref": "#/components/schemas/S4Pagination"
-          },
-          "totals": {
-            "type": "object",
-            "properties": {
-              "capacity": {
-                "type": "integer"
-              },
-              "sold": {
-                "type": "integer"
-              },
-              "remaining": {
-                "type": "integer"
-              },
-              "activeBookings": {
-                "type": "integer"
-              }
-            }
-          },
-          "ticketTypes": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "_id": {
-                  "type": "string",
-                  "pattern": "^[a-f0-9]{24}$"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "priceMinor": {
-                  "type": "integer"
-                },
-                "capacity": {
-                  "type": "integer"
-                },
-                "sold": {
-                  "type": "integer"
-                },
-                "remaining": {
-                  "type": "integer"
-                }
-              }
-            }
-          },
-          "bookings": {
-            "type": "array",
-            "items": {
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/S4Booking"
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "attendee": {
-                      "type": "object",
-                      "properties": {
-                        "_id": {
-                          "type": "string",
-                          "pattern": "^[a-f0-9]{24}$"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "email": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "ticketCount": {
-                      "type": "integer"
-                    },
-                    "usedCount": {
-                      "type": "integer"
-                    }
-                  }
-                }
-              ]
-            }
-          }
-        }
-      },
-      "S5Error": {
-        "type": "object",
-        "required": [
-          "message"
-        ],
-        "properties": {
-          "message": {
-            "type": "string"
-          }
-        }
-      },
-      "S5OrganizerEvent": {
-        "type": "object",
-        "required": [
-          "id",
-          "title",
-          "startsAt",
-          "status",
-          "checkInEndsAt"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-fA-F0-9]{24}$"
-          },
-          "title": {
-            "type": "string"
-          },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "draft",
-              "published",
-              "cancelled"
-            ]
-          },
-          "checkInEndsAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "S5AttendeeEvent": {
-        "type": "object",
-        "required": [
-          "id",
-          "title",
-          "startsAt",
-          "status",
-          "canRate",
-          "ownScore",
-          "ratings",
-          "reportReasons"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-fA-F0-9]{24}$"
-          },
-          "title": {
-            "type": "string"
-          },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "draft",
-              "published",
-              "cancelled"
-            ]
-          },
-          "canRate": {
-            "type": "boolean"
-          },
-          "ownScore": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 5,
-            "nullable": true
-          },
-          "ratings": {
-            "$ref": "#/components/schemas/S5RatingSummary"
-          },
-          "reportReasons": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "cancelled_without_notice",
-                "misrepresentation"
-              ]
-            }
-          }
-        }
-      },
-      "S5RatingSummary": {
-        "type": "object",
-        "required": [
-          "average",
-          "count"
-        ],
-        "properties": {
-          "average": {
-            "type": "number",
-            "nullable": true,
-            "minimum": 1,
-            "maximum": 5
-          },
-          "count": {
-            "type": "integer",
-            "minimum": 0
-          }
-        }
-      },
-      "S5NoShowBooking": {
-        "type": "object",
-        "required": [
-          "id",
-          "attendeeName"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-fA-F0-9]{24}$"
-          },
-          "attendeeName": {
-            "type": "string"
-          }
-        }
-      },
-      "S5ReportReceipt": {
-        "type": "object",
-        "required": [
-          "id",
-          "reason"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-fA-F0-9]{24}$"
-          },
-          "reason": {
-            "type": "string",
-            "enum": [
-              "no_show",
-              "cancelled_without_notice",
-              "misrepresentation"
-            ]
-          }
-        }
       }
     },
     "parameters": {
-      "S3EventId": {
+      "DiscoveryEventId": {
         "name": "eventId",
         "in": "path",
         "required": true,
@@ -4568,7 +4568,7 @@
           "pattern": "^[a-f0-9]{24}$"
         }
       },
-      "S3Page": {
+      "DiscoveryPage": {
         "name": "page",
         "in": "query",
         "description": "Page number",
@@ -4579,7 +4579,7 @@
           "default": 1
         }
       },
-      "S3Limit": {
+      "DiscoveryLimit": {
         "name": "limit",
         "in": "query",
         "description": "Items per page",
@@ -4592,42 +4592,42 @@
       }
     },
     "responses": {
-      "S3BadRequest": {
+      "DiscoveryBadRequest": {
         "description": "Invalid input: bad id, date, page or limit, or an unknown field",
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/S3Error"
+              "$ref": "#/components/schemas/DiscoveryError"
             }
           }
         }
       },
-      "S3Unauthorized": {
+      "DiscoveryUnauthorized": {
         "description": "Missing or invalid token",
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/S3Error"
+              "$ref": "#/components/schemas/DiscoveryError"
             }
           }
         }
       },
-      "S3Forbidden": {
+      "DiscoveryForbidden": {
         "description": "Attendee accounts only",
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/S3Error"
+              "$ref": "#/components/schemas/DiscoveryError"
             }
           }
         }
       },
-      "S3NotFound": {
+      "DiscoveryNotFound": {
         "description": "Event not found (missing, draft, cancelled or already started)",
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/S3Error"
+              "$ref": "#/components/schemas/DiscoveryError"
             }
           }
         }

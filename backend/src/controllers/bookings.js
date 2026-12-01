@@ -1,4 +1,4 @@
-// S4 — Booking HTTP handlers (A5, A6, O5).
+// booking — Booking HTTP handlers (A5, A6, O5).
 // Controllers check the request input, call the service, and shape the response.
 import { Event, TicketType, Booking, Ticket } from '../models/index.js';
 import { HttpError } from '../utils/errors.js';

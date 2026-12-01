@@ -1,5 +1,5 @@
 import { HttpError } from '../utils/errors.js';
-import * as service from '../services/s5.js';
+import * as service from '../services/eventEngagement.js';
 import { parsePagination } from '../utils/pagination.js';
 
 const idPattern = /^[\da-f]{24}$/i;

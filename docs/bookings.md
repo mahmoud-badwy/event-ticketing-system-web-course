@@ -1,4 +1,4 @@
-# S4 — Booking and capacity (A5, A6, O5)
+# bookings — Booking and capacity (A5, A6, O5)
 
 ## What was built
 
@@ -9,7 +9,7 @@
 | O5 Bookings and attendee list | `GET /bookings/organizer/events`, `GET /bookings/organizer/events/:eventId` | Organizer `/bookings` and `/events/:eventId/bookings` |
 | Capacity rule | Atomic conditional update inside a transaction | Sold-out types disabled; server message shown on 409 |
 
-No model was changed: the existing `Booking`, `Ticket`, `TicketType` and `Event` models are reused. No shared file was changed except the two `main.jsx` entry points, `backend/src/app.js` (one mount line) and the CI browser test. Lists (`/bookings/mine`, both organizer lists) are paginated with the team's `parsePagination` (`?page=&limit=`, default 1/20, max 100) and return `pagination: { page, limit, hasMore }` like S2 and S5.
+No model was changed: the existing `Booking`, `Ticket`, `TicketType` and `Event` models are reused. No shared file was changed except the two `main.jsx` entry points, `backend/src/app.js` (one mount line) and the CI browser test. Lists (`/bookings/mine`, both organizer lists) are paginated with the team's `parsePagination` (`?page=&limit=`, default 1/20, max 100) and return `pagination: { page, limit, hasMore }` like event management and event engagement.
 
 ## User stories and acceptance scenarios (Given / When / Then)
 
@@ -34,7 +34,7 @@ No model was changed: the existing `Booking`, `Ticket`, `TicketType` and `Event`
 | 13 | Event with bookings | Owner opens attendee list | 200, names/emails/counts, no ticket codes | Test |
 | 14 | Pages at 360, 740, 1024, 1440 px | Open checkout, My bookings, organizer pages | No horizontal overflow; loading, empty, error, success states shown | CI browser test |
 | 15 | Alice has 2+ bookings | She asks for `?limit=1` / `?limit=0` | 1 booking with `hasMore: true` / 400 | Test |
-| 16 | A booked, published S2 event | The organizer cancels the event (S2) | Booking cancelled, stock restored; new booking gets 409 | Test |
+| 16 | A booked, published event management event | The organizer cancels the event (event management) | Booking cancelled, stock restored; new booking gets 409 | Test |
 
 ## Files
 
@@ -43,13 +43,13 @@ No model was changed: the existing `Booking`, `Ticket`, `TicketType` and `Event`
 | `backend/src/routes/bookings.js` | URLs, login and role checks |
 | `backend/src/controllers/bookings.js` | Input validation, ownership checks, response shapes, read-only lists |
 | `backend/src/services/bookings.js` | The two transactions: create booking and cancel booking |
-| `backend/test/bookings.test.js` | API tests including 10 simultaneous buyers for 3 tickets; events are created through S2's real API |
+| `backend/test/bookings.test.js` | API tests including 10 simultaneous buyers for 3 tickets; events are created through event management's real API |
 | `attendee-app/src/features/bookings/pages/` | `BookEvent.jsx` (checkout), `MyBookings.jsx` |
 | `organizer-app/src/features/bookings/pages/` | `OrganizerBookings.jsx`, `EventBookings.jsx` |
 | `shared/bookings/` | `BookingsPage.jsx` (uses the team's `DashboardLayout`, plus a Previous/Next pager), `bookings.css`, `format.js` (money and dates) |
-| `attendee-app/src/main.jsx`, `organizer-app/src/main.jsx` | Register the S4 pages and navigation links next to S2 and S5 |
-| `scripts/browser-smoke.mjs` | Added an S4 browser check (checkout, My bookings, cancel, attendee list) to the CI browser test |
-| `docs/modules/s4.json` | Swagger documentation for the six endpoints |
+| `attendee-app/src/main.jsx`, `organizer-app/src/main.jsx` | Register the bookings pages and navigation links next to event management and event engagement |
+| `scripts/browser-smoke.mjs` | Added an bookings browser check (checkout, My bookings, cancel, attendee list) to the CI browser test |
+| `docs/modules/bookings.json` | Swagger documentation for the six endpoints |
 
 ## Request flow (booking)
 
@@ -96,15 +96,15 @@ The booking update has the filter `{ status: 'confirmed' }`, so it can succeed o
 
 - **Capacity per ticket type** (event capacity = sum of types), as in the proposed schema.
 - **Cancelling a booking returns tickets to capacity** — yes, exactly once.
-- **Event cancellation by the organizer (S2, O4):** S2 already cancels the event's confirmed bookings and restores stock; a test confirms this works with S4 bookings, and that booking a cancelled event returns 409.
-- **Check-in (S5, O6):** S5 locks Event → Booking (`stateVersion`) → Ticket. S4 cancellation uses the same order (Event guard, then the Booking update, then Tickets), so check-in and cancellation cannot both succeed.
+- **Event cancellation by the organizer (event management, O4):** event management already cancels the event's confirmed bookings and restores stock; a test confirms this works with bookings bookings, and that booking a cancelled event returns 409.
+- **Check-in (event engagement, O6):** event engagement locks Event → Booking (`stateVersion`) → Ticket. bookings cancellation uses the same order (Event guard, then the Booking update, then Tickets), so check-in and cancellation cannot both succeed.
 - **Limits:** at most 10 ticket types and 10 tickets per type per booking.
 
 ## Dependencies on other students
 
-- S2 (merged): events must be published with at least one ticket type to be bookable.
-- S3 (not merged yet): the event detail page should link to `/events/:eventId/book` in the attendee app. Until then the checkout page is reached by URL.
-- Optional: S2's Manage event page can link to `/events/:eventId/bookings` in the organizer app.
+- event management (merged): events must be published with at least one ticket type to be bookable.
+- Discovery (merged): the event detail page links to `/events/:eventId/book` in the attendee app.
+- Optional: event management's Manage event page can link to `/events/:eventId/bookings` in the organizer app.
 
 ## How to test
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../../shared/AuthContext.jsx';
-import FeaturePage, { Feedback, formatEventTime, PageControls } from '../../../../shared/s5/FeaturePage.jsx';
+import FeaturePage, { Feedback, formatEventTime, PageControls } from '../../../../shared/event-engagement/FeaturePage.jsx';
 
 function CheckInForm({ path }) {
   const { request } = useAuth();
@@ -96,9 +96,9 @@ function NoShowReports({ path, endsAt }) {
       {bookings?.length === 0 && <p>No eligible bookings.</p>}
       {bookings?.length > 0 && (
         <form onSubmit={submit}>
-          <div className="s5-field">
-            <label htmlFor="s5-booking">Booking</label>
-            <select id="s5-booking" value={bookingId} onChange={event => setBookingId(event.target.value)} required>
+          <div className="engagement-field">
+            <label htmlFor="engagement-booking">Booking</label>
+            <select id="engagement-booking" value={bookingId} onChange={event => setBookingId(event.target.value)} required>
               <option value="">Choose a booking</option>
               {bookings.map(booking => (
                 <option key={booking.id} value={booking.id}>{booking.attendeeName} ({booking.id.slice(-6)})</option>
@@ -126,7 +126,7 @@ export default function CheckInPage() {
   useEffect(() => {
     let active = true;
     setEvents(null); setEventId(''); setError('');
-    request(`/s5/organizer/events?page=${page}`).then(result => {
+    request(`/event-engagement/organizer/events?page=${page}`).then(result => {
       if (active) { setEvents(result.events); setHasMore(result.pagination.hasMore); }
     }).catch(failure => {
       if (active) setError(failure.message);
@@ -135,7 +135,7 @@ export default function CheckInPage() {
   }, [page, request]);
 
   const event = events?.find(item => item.id === eventId);
-  const path = `/s5/organizer/events/${eventId}`;
+  const path = `/event-engagement/organizer/events/${eventId}`;
 
   return (
     <FeaturePage title="Check-in and no-shows">
@@ -143,9 +143,9 @@ export default function CheckInPage() {
       {!error && !events && <p role="status">Loading events…</p>}
       {events?.length === 0 && <p>No published events.</p>}
       {events?.length > 0 && (
-        <div className="account s5-field">
-          <label htmlFor="s5-event">Event</label>
-          <select id="s5-event" value={eventId} onChange={change => setEventId(change.target.value)}>
+        <div className="account engagement-field">
+          <label htmlFor="engagement-event">Event</label>
+          <select id="engagement-event" value={eventId} onChange={change => setEventId(change.target.value)}>
             <option value="">Choose an event</option>
             {events.map(item => (
               <option key={item.id} value={item.id}>{item.title} — {formatEventTime(item.startsAt)}</option>

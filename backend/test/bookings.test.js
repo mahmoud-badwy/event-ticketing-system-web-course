@@ -1,4 +1,4 @@
-// S4 — Booking tests (A5, A6, O5 and the capacity rule).
+// booking — Booking tests (A5, A6, O5 and the capacity rule).
 // The database test needs TEST_MONGODB_URI pointing to a TEST replica set
 // (transactions need a replica set; Atlas clusters are replica sets).
 import { test } from 'node:test';
@@ -30,7 +30,7 @@ test('request hash ignores item order but not quantities', () => {
 });
 
 test('real MongoDB: booking, capacity, retries, cancellation and organizer list', { skip: !process.env.TEST_MONGODB_URI }, async () => {
-  await mongoose.connect(process.env.TEST_MONGODB_URI, { dbName: `eventline_s4_test_${randomUUID().replaceAll('-', '')}` });
+  await mongoose.connect(process.env.TEST_MONGODB_URI, { dbName: `eventline_bookings_test_${randomUUID().replaceAll('-', '')}` });
   try {
     for (const model of models) await model.init();
     const signup = async (role, email) => {
@@ -42,7 +42,7 @@ test('real MongoDB: booking, capacity, retries, cancellation and organizer list'
     const alice = await signup('attendee', 'alice@example.com');
     const bob = await signup('attendee', 'bob@example.com');
 
-    // Events and ticket types are created through S2's real API.
+    // Events and ticket types are created through event management's real API.
     const future = () => new Date(Date.now() + 86400000).toISOString();
     const createEvent = async (title, types, publish = true) => {
       const res = await request(app).post('/api/events').set('Authorization', organizer.auth)
@@ -153,7 +153,7 @@ test('real MongoDB: booking, capacity, retries, cancellation and organizer list'
     assert.equal(overview.body.events.length, 3);
     assert.equal(overview.body.pagination.hasMore, false);
 
-    // Works with S2: cancelling the event releases S4 bookings, and booking is then refused
+    // Works with event management: cancelling the event releases booking bookings, and booking is then refused
     const { event: show, types: [showType] } = await createEvent('Cancelled show', [['General', 0, 5]]);
     const showBooking = await request(app).post('/api/bookings').set('Authorization', alice.auth).send({ eventId: String(show._id), items: [{ ticketTypeId: String(showType._id), quantity: 2 }], idempotencyKey: 'show-key-001' }).expect(201);
     await request(app).post(`/api/events/${show._id}/cancel`).set('Authorization', organizer.auth).send({}).expect(200);
