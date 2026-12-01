@@ -8,4 +8,4 @@ Suggested: MongoDB Atlas + Render API + two Render static sites. Review pricing 
 | Attendee | Pending |
 | Swagger | Pending |
 
-Never publish the Atlas connection string or JWT secret. Local MongoDB is for development only. Full project bonus requires S2–S5 integration and public access.
+Never publish the Atlas connection string or JWT secret. Local MongoDB is for development only. Full project bonus requires event features integration and public access.

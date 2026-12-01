@@ -1,4 +1,4 @@
-# Eventline — Full database design (S1–S5)
+# Eventline — Full database design (all features)
 
 Status: proposed implementation contract for team review. All eight Mongoose models are implemented; feature controllers and transactional lifecycle operations remain to be implemented. This document is the complete target design, not a claim that the shared Atlas database has been migrated. The generated [implemented schema](database-schema.md) remains separate.
 
@@ -116,7 +116,7 @@ All IDs are MongoDB ObjectIds; FK means application-enforced reference, not a re
 
 R = required, O = optional/nullable. _id, createdAt, updatedAt are generated for every collection. Mongoose may also maintain __v internally.
 
-### users — S1 (existing model User.js)
+### users — foundation (existing model User.js)
 | Field | Type | Rules |
 |---|---|---|
 | name | String R | trim, max 80 |
@@ -125,7 +125,7 @@ R = required, O = optional/nullable. _id, createdAt, updatedAt are generated for
 | role | String R | organizer or attendee; immutable |
 Index: unique email. Preserve existing authentication contract.
 
-### events — S2
+### events — event management
 | Field | Type | Rules |
 |---|---|---|
 | organizerId | ObjectId R | User with organizer role, immutable, from authenticated user |
@@ -139,9 +139,9 @@ Index: unique email. Preserve existing authentication contract.
 | inventoryVersion | Number R | internal nonnegative integer, default 0; transactional guard |
 | cancelledAt | Date O | set on cancellation |
 | cancellationReason | String O | max 500 |
-Indexes: {organizerId:1, startsAt:-1}; {status:1, startsAt:1}; {status:1, category:1, startsAt:1}; text {title:"text", description:"text", venue:"text"}. Only published upcoming events appear in discovery. Publish requires at least one ticket type. No booking on cancelled/draft/past events. Restrict material changes after sales; coordinate with S4. Cancelled events are retained for reports/history.
+Indexes: {organizerId:1, startsAt:-1}; {status:1, startsAt:1}; {status:1, category:1, startsAt:1}; text {title:"text", description:"text", venue:"text"}. Only published upcoming events appear in discovery. Publish requires at least one ticket type. No booking on cancelled/draft/past events. Restrict material changes after sales; coordinate with bookings. Cancelled events are retained for reports/history.
 
-### tickettypes — S2; capacity protocol jointly with S4
+### tickettypes — event management; capacity protocol jointly with bookings
 | Field | Type | Rules |
 |---|---|---|
 | eventId | ObjectId R | Event, immutable |
@@ -151,7 +151,7 @@ Indexes: {organizerId:1, startsAt:-1}; {status:1, startsAt:1}; {status:1, catego
 | remainingQuantity | Number R | integer 0..capacity; initially capacity |
 Indexes: unique {eventId:1,name:1}; eventId covered by prefix. Capacity per type; event capacity is sum of types. Inventory updates only through transactional domain operations; no independent client editing of remainingQuantity. When changing capacity, maintain allocated = capacity - remainingQuantity, and reject new capacity below allocated. Retain types referenced by bookings.
 
-### comments — S3
+### comments — discovery
 | Field | Type | Rules |
 |---|---|---|
 | eventId | ObjectId R | existing visible Event |
@@ -159,7 +159,7 @@ Indexes: unique {eventId:1,name:1}; eventId covered by prefix. Capacity per type
 | text | String R | trim, 1–2000 chars, plain text |
 Indexes: {eventId:1, createdAt:-1}; {authorId:1, createdAt:-1}. AI summary generated on request from comments; no collection required. Bound input size, protect API key server-side, treat comment text as untrusted data.
 
-### bookings — S4
+### bookings — bookings
 | Field | Type | Rules |
 |---|---|---|
 | attendeeId | ObjectId R | authenticated attendee, immutable |
@@ -174,7 +174,7 @@ Indexes: {eventId:1, createdAt:-1}; {authorId:1, createdAt:-1}. AI summary gener
 | cancelledAt | Date O | set only once when cancelled |
 Indexes: unique {attendeeId:1,idempotencyKey:1}; {attendeeId:1,createdAt:-1}; {eventId:1,status:1,createdAt:-1}. No real payment, card or payment gateway fields. Snapshot prices at confirmation. A booking belongs to one event and may contain multiple ticket types. Every requested quantity produces that many individual tickets. Request retries with identical payload return original booking; mismatched payload returns 409. Limit items/quantity per request for bounded transactions.
 
-### tickets — S4 + S5
+### tickets — bookings + event engagement
 | Field | Type | Rules |
 |---|---|---|
 | bookingId | ObjectId R | confirmed Booking, immutable |
@@ -185,7 +185,7 @@ Indexes: unique {attendeeId:1,idempotencyKey:1}; {attendeeId:1,createdAt:-1}; {e
 | checkedInBy | ObjectId O | organizer who owns event |
 Indexes: unique code; {bookingId:1,status:1}; {ticketTypeId:1,status:1}. Event and attendee derived through booking; do not duplicate IDs unnecessarily. Never expose other attendees' ticket codes. QR is optional UI feature; code supports manual check-in too.
 
-### ratings — S5
+### ratings — event engagement
 | Field | Type | Rules |
 |---|---|---|
 | eventId | ObjectId R | existing Event |
@@ -193,7 +193,7 @@ Indexes: unique code; {bookingId:1,status:1}; {ticketTypeId:1,status:1}. Event a
 | score | Number R | integer 1–5 |
 Indexes: unique {eventId:1,attendeeId:1}; {attendeeId:1,createdAt:-1}. One rating per attendee/event; update existing rating instead of duplicates. Derive average/count using aggregation. Do not persist redundant average initially.
 
-### flags — S5
+### flags — event engagement
 | Field | Type | Rules |
 |---|---|---|
 | eventId | ObjectId R | relevant Event |
@@ -231,7 +231,7 @@ Invariant: for each type, remainingQuantity + count(valid or used tickets) = cap
 - Full booking cancellation before start, no cancellation after ticket use; restore capacity once.
 - Rating eligibility: used ticket, 1–5, one per event.
 - Flags are reports, not automatic penalties; settle notice/no-show timing and event end time.
-- Search/filter: text search, category and UTC date range; category vocabulary agreed by S2/S3.
+- Search/filter: text search, category and UTC date range; category vocabulary agreed by event management/discovery.
 - Image storage provider and AI provider/model are still open; no real payment gateway.
 
 ## Implementation and documentation
