@@ -2093,6 +2093,553 @@
         }
       }
     },
+    "/bookings/events/{eventId}/checkout": {
+      "get": {
+        "tags": [
+          "Bookings (S4)"
+        ],
+        "summary": "A5 — Checkout data: published event and remaining tickets per type (attendee)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Checkout data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Checkout"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid event ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event not found or not published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings": {
+      "post": {
+        "tags": [
+          "Bookings (S4)"
+        ],
+        "summary": "A5 — Book tickets with simulated checkout (attendee)",
+        "description": "Runs in a MongoDB transaction. Each ticket type is decremented with one atomic conditional update (remainingQuantity >= quantity), so capacity can never be exceeded, even with simultaneous requests. Sending the same idempotencyKey again with the same items returns the original booking (200) instead of creating a new one.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/S4BookingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Retry of an earlier request: original booking returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "booking": {
+                      "$ref": "#/components/schemas/S4BookingWithTickets"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Booking created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "booking": {
+                      "$ref": "#/components/schemas/S4BookingWithTickets"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or ticket type not in this event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not enough tickets left, event not open for booking, or key reused for a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/mine": {
+      "get": {
+        "tags": [
+          "Bookings (S4)"
+        ],
+        "summary": "A6 — My bookings with event details and my own tickets (attendee)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "My bookings, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "bookings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/S4MyBooking"
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/S4Pagination"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid page or limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{bookingId}/cancel": {
+      "post": {
+        "tags": [
+          "Bookings (S4)"
+        ],
+        "summary": "A6 — Cancel my whole booking (attendee)",
+        "description": "Allowed only before the event starts and if no ticket was used. Tickets become cancelled and quantities are returned to stock exactly once.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "booking": {
+                      "$ref": "#/components/schemas/S4Booking"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid booking ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Booking not found (or not yours)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already cancelled, event started, or a ticket was used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/organizer/events": {
+      "get": {
+        "tags": [
+          "Bookings (S4)"
+        ],
+        "summary": "O5 — My events with sold/capacity counts (organizer)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "My events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/S4EventSales"
+                      }
+                    },
+                    "pagination": {
+                      "$ref": "#/components/schemas/S4Pagination"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid page or limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/organizer/events/{eventId}": {
+      "get": {
+        "tags": [
+          "Bookings (S4)"
+        ],
+        "summary": "O5 — Bookings and attendee list for one of my events (organizer)",
+        "description": "Ticket codes are never returned here; only ticket and check-in counts.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bookings and attendees",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4EventBookings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid event ID, page or limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong role or not your event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S4Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/s5/organizer/events": {
       "get": {
         "tags": [
@@ -3418,6 +3965,437 @@
           },
           "hasMore": {
             "type": "boolean"
+          }
+        }
+      },
+      "S4Pagination": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "S4Error": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "S4BookingRequest": {
+        "type": "object",
+        "required": [
+          "eventId",
+          "items",
+          "idempotencyKey"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "required": [
+                "ticketTypeId",
+                "quantity"
+              ],
+              "properties": {
+                "ticketTypeId": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{24}$"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10
+                }
+              }
+            }
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{8,128}$",
+            "description": "Random ID created by the client for this checkout (e.g. crypto.randomUUID())"
+          }
+        },
+        "example": {
+          "eventId": "6b0dba84be58899a6e9050c6",
+          "items": [
+            {
+              "ticketTypeId": "6b0dba84be58899a6e9050c7",
+              "quantity": 2
+            }
+          ],
+          "idempotencyKey": "3f1c9a2e-7d4b-4c55-9a51-0b7f6d2e8c11"
+        }
+      },
+      "S4Booking": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "eventId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ticketTypeId": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{24}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "unitPriceMinor": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Price in piastres at booking time"
+                }
+              }
+            }
+          },
+          "totalMinor": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "EGP"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "cancelled"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "S4BookingWithTickets": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/S4Booking"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tickets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "_id": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{24}$"
+                    },
+                    "ticketTypeId": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{24}$"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "64-char code shown at check-in (only to the ticket owner)"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "valid",
+                        "used",
+                        "cancelled"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "S4MyBooking": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/S4BookingWithTickets"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "object",
+                "properties": {
+                  "_id": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "startsAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "venue": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "draft",
+                      "published",
+                      "cancelled"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "S4Checkout": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "object",
+            "properties": {
+              "_id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "startsAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "venue": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "published",
+                  "cancelled"
+                ]
+              }
+            }
+          },
+          "bookingOpen": {
+            "type": "boolean"
+          },
+          "ticketTypes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{24}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "priceMinor": {
+                  "type": "integer"
+                },
+                "remainingQuantity": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "S4EventSales": {
+        "allOf": [
+          {
+            "type": "object",
+            "properties": {
+              "_id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "startsAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "venue": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "published",
+                  "cancelled"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "properties": {
+              "capacity": {
+                "type": "integer"
+              },
+              "sold": {
+                "type": "integer"
+              },
+              "remaining": {
+                "type": "integer"
+              }
+            }
+          }
+        ]
+      },
+      "S4EventBookings": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "object",
+            "properties": {
+              "_id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "startsAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "venue": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "published",
+                  "cancelled"
+                ]
+              }
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/S4Pagination"
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "capacity": {
+                "type": "integer"
+              },
+              "sold": {
+                "type": "integer"
+              },
+              "remaining": {
+                "type": "integer"
+              },
+              "activeBookings": {
+                "type": "integer"
+              }
+            }
+          },
+          "ticketTypes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{24}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "priceMinor": {
+                  "type": "integer"
+                },
+                "capacity": {
+                  "type": "integer"
+                },
+                "sold": {
+                  "type": "integer"
+                },
+                "remaining": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "bookings": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/S4Booking"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "attendee": {
+                      "type": "object",
+                      "properties": {
+                        "_id": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{24}$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "ticketCount": {
+                      "type": "integer"
+                    },
+                    "usedCount": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              ]
+            }
           }
         }
       },

@@ -70,7 +70,8 @@ export default function EventDetailPage() {
             )}
           </section>
 
-          <CommentsSection eventId={event.id} />
+          {event.ticketTypes.some(t => t.remainingQuantity > 0) ? <p><Link className="button-link primary" to={`/events/${event.id}/book`}>Book tickets</Link></p> : <p role="status">No tickets available for booking.</p>}
+          <CommentsSection key={event.id} eventId={event.id} />
         </>
       )}
     </DashboardLayout>
