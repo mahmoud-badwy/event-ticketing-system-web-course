@@ -16,11 +16,13 @@ function requireId(value, label) {
 
 // Only accept the fields we expect, with the types and limits we expect.
 function readBookingRequest(body) {
-  const { eventId, items, idempotencyKey } = body || {};
+  if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => !['eventId','items','idempotencyKey'].includes(key))) throw new HttpError(400, 'Invalid booking fields');
+  const { eventId, items, idempotencyKey } = body;
   if (typeof idempotencyKey !== 'string' || !/^[A-Za-z0-9-]{8,128}$/.test(idempotencyKey)) throw new HttpError(400, 'Invalid request key');
   if (!Array.isArray(items) || items.length === 0 || items.length > MAX_TYPES_PER_BOOKING) throw new HttpError(400, `Choose between 1 and ${MAX_TYPES_PER_BOOKING} ticket types`);
   const clean = items.map(item => {
-    const quantity = item?.quantity;
+    if (!item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !['ticketTypeId','quantity'].includes(key))) throw new HttpError(400, 'Invalid ticket item fields');
+    const quantity = item.quantity;
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY_PER_TYPE) throw new HttpError(400, `Quantity must be a whole number from 1 to ${MAX_QUANTITY_PER_TYPE}`);
     return { ticketTypeId: requireId(item?.ticketTypeId, 'ticket type'), quantity };
   });

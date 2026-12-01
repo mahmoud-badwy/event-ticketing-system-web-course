@@ -176,7 +176,13 @@ try {
 
   if (hasS5) {
     const person = await User.findOne({ email: attendeeEmail });
-    const ticket = await issueTicket(eventId, person._id);
+    let ticket;
+    if (hasS4) {
+      const type = await TicketType.findOne({eventId});
+      const response = await attendee.request.post(apiUrl + '/bookings', {headers:{Authorization:'Bearer '+token},data:{eventId,items:[{ticketTypeId:String(type._id),quantity:1}],idempotencyKey:randomUUID()}});
+      assert.equal(response.status(),201);
+      ticket = (await response.json()).booking.tickets[0];
+    } else ticket = await issueTicket(eventId, person._id);
     await Event.updateOne({ _id: eventId }, { $set: { startsAt: new Date(Date.now() - 60000) } });
     await organizer.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Check-in and no-shows' }).click();
     await organizer.getByLabel('Event', { exact: true }).selectOption(eventId);

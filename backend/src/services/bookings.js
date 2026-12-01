@@ -40,11 +40,20 @@ export async function createBooking({ attendeeId, eventId, items, idempotencyKey
   if (items.some(i => !validIds.has(i.ticketTypeId))) throw new HttpError(400, 'A ticket type does not belong to this event');
 
   let booking;
+  let created = true;
   try {
     await mongoose.connection.transaction(async session => {
+      created = true;
       // 3. Guarded write on the event: it must still be published and in the future.
       //    Bumping inventoryVersion also makes any parallel booking/cancellation of
       //    the same event conflict with us, so MongoDB retries one of them.
+      const existing = await Booking.findOne({ attendeeId, idempotencyKey }).session(session);
+      if (existing) {
+        if (existing.requestHash !== requestHash) throw new HttpError(409, 'This request key was already used for a different booking');
+        booking = existing;
+        created = false;
+        return;
+      }
       const open = await Event.updateOne(
         { _id: eventId, status: 'published', startsAt: { $gt: new Date() } },
         { $inc: { inventoryVersion: 1 } },
@@ -87,7 +96,7 @@ export async function createBooking({ attendeeId, eventId, items, idempotencyKey
     }
     throw error;
   }
-  return { booking, created: true };
+  return { booking, created };
 }
 
 // A6: attendee cancels a whole booking.
@@ -100,7 +109,7 @@ export async function cancelBooking({ attendeeId, bookingId }) {
   await mongoose.connection.transaction(async session => {
     // 1. Event must not have started (guarded write, same idea as booking).
     const notStarted = await Event.updateOne(
-      { _id: booking.eventId, startsAt: { $gt: new Date() } },
+      { _id: booking.eventId, status: 'published', startsAt: { $gt: new Date() } },
       { $inc: { inventoryVersion: 1 } },
       { session }
     );
@@ -122,9 +131,19 @@ export async function cancelBooking({ attendeeId, bookingId }) {
     if (used > 0) throw new HttpError(409, 'A ticket in this booking was already used');
 
     // 4. Cancel the tickets and give the seats back to the ticket types.
-    await Ticket.updateMany({ bookingId: booking._id, status: 'valid' }, { $set: { status: 'cancelled' } }, { session });
+    const valid = await Ticket.find({ bookingId: booking._id, status: 'valid' }).session(session);
+    const counts = new Map();
+    for (const ticket of valid) counts.set(String(ticket.ticketTypeId), (counts.get(String(ticket.ticketTypeId)) || 0) + 1);
+    if (counts.size !== booking.items.length || booking.items.some(item => counts.get(String(item.ticketTypeId)) !== item.quantity)) {
+      throw new HttpError(409, 'Booking inventory is inconsistent; cancellation rolled back');
+    }
+    const cancelled = await Ticket.updateMany({ bookingId: booking._id, status: 'valid' }, { $set: { status: 'cancelled' } }, { session });
+    if (cancelled.modifiedCount !== valid.length) throw new HttpError(409, 'Ticket state changed; cancellation rolled back');
     for (const item of booking.items) {
-      await TicketType.updateOne({ _id: item.ticketTypeId }, { $inc: { remainingQuantity: item.quantity } }, { session });
+      const result = await TicketType.updateOne({ _id: item.ticketTypeId, eventId: booking.eventId,
+        $expr: { $lte: [{ $add: ['$remainingQuantity', item.quantity] }, '$capacity'] } },
+        { $inc: { remainingQuantity: item.quantity } }, { session });
+      if (result.modifiedCount !== 1) throw new HttpError(409, 'Inventory is inconsistent; cancellation rolled back');
     }
   });
   return Booking.findById(booking._id);

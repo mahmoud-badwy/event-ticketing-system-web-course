@@ -100,9 +100,19 @@ test('real MongoDB: booking, capacity, retries, cancellation and organizer list'
     assert.equal(await remaining(last), 0);
     assert.equal(await Ticket.countDocuments({ ticketTypeId: last._id }), 3);
 
+    // Concurrent identical retries when only one ticket remains.
+    const {event: retryEvent, types:[retryType]} = await createEvent('Retry test', [['General', 0, 1]]);
+    const same = () => request(app).post('/api/bookings').set('Authorization', alice.auth).send({eventId:String(retryEvent._id),items:[{ticketTypeId:String(retryType._id),quantity:1}],idempotencyKey:'same-key-123'});
+    const duplicates = await Promise.all([same(),same()]);
+    assert.deepEqual(duplicates.map(r=>r.status).sort(),[200,201]);
+    assert.equal(duplicates[0].body.booking._id,duplicates[1].body.booking._id);
+    assert.equal(await remaining(retryType),0);
+    assert.equal(await Ticket.countDocuments({ticketTypeId:retryType._id}),1);
+    await request(app).post('/api/bookings').set('Authorization',alice.auth).send({eventId,items:[{ticketTypeId:String(general._id),quantity:1,priceMinor:0}],idempotencyKey:'unknown-field-1'}).expect(400);
+
     // A6: list my bookings (Alice only sees her own)
     const mine = await request(app).get('/api/bookings/mine').set('Authorization', alice.auth).expect(200);
-    assert.ok(mine.body.bookings.every(b => b.event.title === 'Concert'));
+    assert.ok(mine.body.bookings.every(b => ['Concert','Retry test'].includes(b.event.title)));
     assert.ok(mine.body.bookings.some(b => b._id === first.body.booking._id));
 
     // A6: cancel — Bob cannot cancel Alice's booking; Alice can, exactly once
@@ -140,7 +150,7 @@ test('real MongoDB: booking, capacity, retries, cancellation and organizer list'
     assert.equal(list.body.totals.sold, 4); // 3 "Last call" + 1 General
     assert.equal(list.body.totals.activeBookings, 4);
     const overview = await request(app).get('/api/bookings/organizer/events').set('Authorization', organizer.auth).expect(200);
-    assert.equal(overview.body.events.length, 2);
+    assert.equal(overview.body.events.length, 3);
     assert.equal(overview.body.pagination.hasMore, false);
 
     // Works with S2: cancelling the event releases S4 bookings, and booking is then refused

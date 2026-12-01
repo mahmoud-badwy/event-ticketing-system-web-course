@@ -8,6 +8,10 @@ import { formatMoney, formatDate, errorMessage } from '../../../../../shared/boo
 
 export default function BookEvent() {
   const { eventId } = useParams();
+  return <Checkout key={eventId} eventId={eventId} />;
+}
+
+function Checkout({ eventId }) {
   const { request } = useAuth();
   const [data, setData] = useState(null);          // { event, bookingOpen, ticketTypes }
   const [quantities, setQuantities] = useState({}); // { ticketTypeId: number }
@@ -17,7 +21,12 @@ export default function BookEvent() {
   const [booking, setBooking] = useState(null);
   // A unique key for this checkout. If the network fails and the user clicks again,
   // the server sees the same key and does not create a second booking.
-  const requestKey = useRef(crypto.randomUUID());
+  const storageKey = `eventline:checkout:${eventId}`;
+  const pending = useRef(null);
+  const [uncertain, setUncertain] = useState(false);
+  useEffect(() => {
+    try { const saved = JSON.parse(sessionStorage.getItem(storageKey)); if (saved?.idempotencyKey && Array.isArray(saved.items)) { pending.current = saved; setQuantities(Object.fromEntries(saved.items.map(i => [i.ticketTypeId, i.quantity]))); setUncertain(true); } } catch { sessionStorage.removeItem(storageKey); }
+  }, [storageKey]);
 
   async function load() {
     setLoading(true);
@@ -28,19 +37,20 @@ export default function BookEvent() {
   useEffect(() => { load(); }, [eventId]);
 
   const items = Object.entries(quantities).filter(([, q]) => q > 0).map(([ticketTypeId, quantity]) => ({ ticketTypeId, quantity }));
-  const total = data ? items.reduce((sum, i) => sum + i.quantity * data.ticketTypes.find(t => t._id === i.ticketTypeId).priceMinor, 0) : 0;
+  const total = data ? items.reduce((sum, i) => sum + i.quantity * (data.ticketTypes.find(t => t._id === i.ticketTypeId)?.priceMinor ?? 0), 0) : 0;
 
   async function confirm(e) {
     e.preventDefault();
     setError(''); setBusy(true);
     try {
-      const result = await request('/bookings', { method: 'POST', body: { eventId, items, idempotencyKey: requestKey.current } });
+      if (!pending.current) { pending.current = { eventId, items, idempotencyKey: crypto.randomUUID() }; sessionStorage.setItem(storageKey, JSON.stringify(pending.current)); }
+      const result = await request('/bookings', { method: 'POST', body: pending.current });
+      sessionStorage.removeItem(storageKey); pending.current = null; setUncertain(false);
       setBooking(result.booking);
     } catch (err) {
       setError(errorMessage(err));
-      // The server answered (e.g. sold out), so nothing was saved: use a new key next time
-      // and refresh the remaining quantities. On a network error we keep the same key.
-      if (err.status) { requestKey.current = crypto.randomUUID(); load(); }
+      if ([400, 404, 409].includes(err.status)) { sessionStorage.removeItem(storageKey); pending.current = null; setUncertain(false); setQuantities({}); load(); }
+      else { setUncertain(true); }
     } finally { setBusy(false); }
   }
 
@@ -74,7 +84,7 @@ export default function BookEvent() {
                     <td>{t.remainingQuantity === 0 ? 'Sold out' : t.remainingQuantity}</td>
                     <td>
                       <input type="number" min="0" max={Math.min(10, t.remainingQuantity)} value={quantities[t._id] || 0}
-                        disabled={t.remainingQuantity === 0 || !data.bookingOpen} aria-label={`Quantity of ${t.name}`}
+                        disabled={busy || uncertain || t.remainingQuantity === 0 || !data.bookingOpen} aria-label={`Quantity of ${t.name}`}
                         onChange={e => setQuantities({ ...quantities, [t._id]: Math.max(0, Number(e.target.value) || 0) })} />
                     </td>
                   </tr>
@@ -87,9 +97,10 @@ export default function BookEvent() {
           <p className="total">Total: {formatMoney(total)}</p>
           <p className="muted">Simulated checkout — no real payment is taken.</p>
         </div>
+        {uncertain && <p role="status">The previous booking result is uncertain. Retry the original request to avoid duplicate tickets.</p>}
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary" disabled={busy || items.length === 0 || soldOut || !data.bookingOpen}>
-          {busy ? 'Confirming…' : 'Confirm booking'}
+        <button className="primary" disabled={busy || (!uncertain && (items.length === 0 || soldOut || !data.bookingOpen))}>
+          {busy ? 'Confirming…' : uncertain ? 'Retry original booking' : 'Confirm booking'}
         </button>
       </form>
     </BookingsPage>
