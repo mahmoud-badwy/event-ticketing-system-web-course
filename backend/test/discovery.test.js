@@ -81,13 +81,37 @@ test('real MongoDB: list, search, filter, detail and comments', { skip: !process
 test('AI summary bounds input, handles missing key and provider errors', async () => {
   assert.deepEqual(await summarizeComments([], {apiKey:''}), {summary:null,count:0});
   await assert.rejects(summarizeComments(['hello'],{apiKey:''}), e=>e.status===503);
-  await assert.rejects(summarizeComments(['hello'],{apiKey:'test',fetchImpl:async()=>({ok:false})}), e=>e.status===502);
+  await assert.rejects(summarizeComments(['hello'],{apiKey:'test',logger:{warn(){}},fetchImpl:async()=>({ok:false,status:429,json:async()=>({error:{status:'RESOURCE_EXHAUSTED',code:429}})})}), e=>e.status===502);
   const result = await summarizeComments(Array(40).fill('x'.repeat(2000)),{apiKey:'test',model:'gemini-3.5-flash',fetchImpl:async(url,options)=>{
     assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent');
     assert.equal(options.headers['x-goog-api-key'], 'test');
+    assert.equal(JSON.parse(options.body).generationConfig.maxOutputTokens,4096);
     const body=JSON.parse(options.body); const rows=JSON.parse(body.contents[0].parts[0].text);
     assert.equal(rows.length,30); assert.equal(rows[0].length,1000);
     return {ok:true,json:async()=>({candidates:[{content:{parts:[{thought:true,text:'internal'},{text:'Sample summary'}]}}]})};
   }});
   assert.deepEqual(result,{summary:'Sample summary',count:30});
+});
+
+test('Gemini diagnostics distinguish quota, timeout, token exhaustion and safety without leaking inputs', async () => {
+  const logs = [];
+  const logger = {warn: (...args) => logs.push(args), info: (...args) => logs.push(args)};
+  const secret = 'private-test-key';
+  const comment = 'private-comment-text';
+  const cases = [
+    [{ok:false,status:429,json:async()=>({error:{status:'RESOURCE_EXHAUSTED',code:429,message:secret}})}, 'PROVIDER_HTTP_ERROR'],
+    [{ok:true,status:200,json:async()=>({candidates:[{finishReason:'MAX_TOKENS'}],usageMetadata:{thoughtsTokenCount:4096}})}, 'TOKEN_BUDGET_EXHAUSTED'],
+    [{ok:true,status:200,json:async()=>({promptFeedback:{blockReason:'SAFETY'}})}, 'CONTENT_BLOCKED'],
+    [{ok:true,status:200,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{thought:true,text:comment}]}}]})}, 'EMPTY_SUMMARY']
+  ];
+  for (const [response,reason] of cases) {
+    await assert.rejects(summarizeComments([comment],{apiKey:secret,model:'models/gemini-3.6-flash',logger,fetchImpl:async()=>response}), e=>e.status===502);
+    assert.equal(logs.at(-1)[1].reason,reason);
+  }
+  await assert.rejects(summarizeComments([comment],{apiKey:secret,logger,fetchImpl:async()=>{throw new DOMException(secret,'TimeoutError');}}), e=>e.status===502);
+  assert.equal(logs.at(-1)[1].reason,'TIMEOUT');
+  assert.ok(!JSON.stringify(logs).includes(secret));
+  assert.ok(!JSON.stringify(logs).includes(comment));
+  assert.equal(logs[0][1].providerStatus,'RESOURCE_EXHAUSTED');
+  assert.equal(logs[0][1].httpStatus,429);
 });
