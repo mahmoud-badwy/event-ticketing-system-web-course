@@ -10,6 +10,8 @@ export default function NewEventPage() {
   const navigate = useNavigate();
 
   async function create(fields) {
+    // request() is the shared API helper; it adds the Authorization: Bearer token automatically.
+    // If the server answers with an error it throws, and EventForm shows the message.
     const { event } = await request('/events', { method: 'POST', body: fields });
     navigate(`/events/${event._id}`, { state: { created: true } });
   }

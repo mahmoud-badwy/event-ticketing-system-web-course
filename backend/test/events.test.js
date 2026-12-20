@@ -61,6 +61,7 @@ test('bounded pagination rejects invalid input', () => {
   for (const query of [{page:'0'}, {limit:'101'}, {page:['1','2']}, {limit:'1.5'}]) status(() => parsePagination(query), 400);
 });
 
+// no token -> 401 (not logged in). A wrong role would be 403 (logged in, not allowed).
 test('event routes require authentication', async () => {
   await request(app).post('/api/events').send(eventBody()).expect(401);
   await request(app).get('/api/events/mine').expect(401);
@@ -68,6 +69,8 @@ test('event routes require authentication', async () => {
 });
 
 // Needs a dedicated replica-set test database (transactions). Never point this at the shared development database.
+// runs only with TEST_MONGODB_URI (transactions need a replica set). It uses a fresh random database
+// and drops it at the end, so the shared team database is never touched. In CI it runs automatically.
 test('real MongoDB: create, ticket types, ownership, publish, edit and cancel', { skip: !process.env.TEST_MONGODB_URI }, async () => {
   await mongoose.connect(process.env.TEST_MONGODB_URI, { dbName: `eventline_s2_test_${randomUUID().replaceAll('-', '')}` });
   try {
@@ -101,12 +104,14 @@ test('real MongoDB: create, ticket types, ownership, publish, edit and cancel', 
 
     // Simulate 3 sold tickets (S4 writes these in production).
     const typeId = type.body.ticketType._id;
+    // simulates 3 sold tickets, because in production S4's booking code is what lowers remainingQuantity.
     await TicketType.updateOne({ _id: typeId }, { $inc: { remainingQuantity: -3 } });
     const booking = await Booking.create({ attendeeId, eventId: id, idempotencyKey: 'k1', requestHash: 'a'.repeat(64), items: [{ ticketTypeId: typeId, name: 'General', quantity: 3, unitPriceMinor: 10000 }], totalMinor: 30000 });
     await Ticket.create([1, 2, 3].map(() => ({ bookingId: booking._id, ticketTypeId: typeId })));
 
     await request(app).patch(`/api/events/${id}/ticket-types/${typeId}`).set('Authorization', owner).send({ capacity: 2 }).expect(409);
     const grown = await request(app).patch(`/api/events/${id}/ticket-types/${typeId}`).set('Authorization', owner).send({ capacity: 20 }).expect(200);
+    // 20 capacity - 3 sold = 17 remaining. Proves sold tickets are kept when capacity grows.
     assert.equal(grown.body.ticketType.remainingQuantity, 17);
     await request(app).delete(`/api/events/${id}/ticket-types/${typeId}`).set('Authorization', owner).expect(409);
     await request(app).patch(`/api/events/${id}`).set('Authorization', owner).send({ venue: 'Elsewhere' }).expect(409);
