@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../../../shared/AuthContext.jsx';
 import BookingsPage, { Pager } from '../../../../../shared/bookings/BookingsPage.jsx';
+import TicketQr from '../components/TicketQr.jsx';
 import { formatMoney, formatDate, errorMessage } from '../../../../../shared/bookings/format.js';
 
 export default function MyBookings() {
@@ -59,6 +60,7 @@ export default function MyBookings() {
                   <span className={`status ${t.status}`}>{t.status}</span>
                   <span>{b.items.find(i => i.ticketTypeId === t.ticketTypeId)?.name}</span>
                   <code title="Ticket code shown at check-in">{t.code}</code>
+                  {b.status === 'confirmed' && t.status === 'valid' && <TicketQr code={t.code} />}
                 </li>
               ))}
             </ul>

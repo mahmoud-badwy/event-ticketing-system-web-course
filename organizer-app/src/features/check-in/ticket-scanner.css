@@ -1,0 +1,9 @@
+/* QR scanner is scoped to organizer check-in. */
+.engagement-page .ticket-scanner { border-top: 1px solid #e0e4ed; margin: 24px 0 16px; padding-top: 20px; }
+.engagement-page .ticket-scanner h3 { font-size: 18px; margin: 0 0 8px; }
+.engagement-page .qr-actions { display: grid; gap: 12px; align-items: start; }
+.engagement-page .qr-actions label { max-width: 420px; min-width: 0; }
+.engagement-page .qr-actions input { min-width: 0; max-width: 100%; }
+.engagement-page .qr-camera { margin-top: 16px; width: min(100%, 440px); }
+.engagement-page .qr-camera video { display: block; width: 100%; min-height: 120px; max-height: 340px; object-fit: contain; background: #17213a; border-radius: 9px; }
+.engagement-page .qr-camera p { margin: 8px 0 0; }

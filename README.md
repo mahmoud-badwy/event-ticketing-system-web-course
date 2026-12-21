@@ -4,7 +4,7 @@ Eventline is a university Web Development (Fall 2026) project based on Project I
 
 ## Project overview
 
-Organizers create and manage events, define ticket types and quantities, view bookings and check attendees in. Attendees discover events, reserve tickets using simulated checkout, manage bookings, rate events and leave comments. The platform also plans AI-powered comment summaries, a flagging system and optional QR-code check-in.
+Organizers create and manage events, define ticket types and quantities, view bookings and check attendees in. Attendees discover events, reserve tickets using simulated checkout, manage bookings, rate events and leave comments. The platform includes AI-powered comment summaries, a flagging system and QR-code check-in (camera, local QR image or manual ticket code).
 
 ## Features and responsibilities
 
@@ -80,6 +80,7 @@ Start with the setup guide before running the project. Obtain database credentia
 - [Implemented database model diagram](docs/database-schema.md)
 - [Full database design (all features; lifecycle rules proposed)](docs/proposed-team-schema.md)
 - [Integration contract](docs/integration.md)
+- [QR check-in bonus](docs/qr-check-in.md)
 - [Deployment guide](docs/deployment.md)
 - [Team contributions](docs/contributions.md)
 - [Discussion preparation](docs/discussion.md)
