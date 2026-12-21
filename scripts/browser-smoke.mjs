@@ -23,8 +23,8 @@ const secret = 'local-browser-test-only-secret-at-least-32';
 const organizerEmail = 'host@example.test';
 const attendeeEmail = 'guest@example.test';
 const password = 'browser-fixture-123';
-const hasS4 = existsSync(new URL('../backend/src/routes/bookings.js', import.meta.url));
-const hasS5 = existsSync(new URL('../backend/src/routes/s5.js', import.meta.url));
+const hasBookings = existsSync(new URL('../backend/src/routes/bookings.js', import.meta.url));
+const hasEngagement = existsSync(new URL('../backend/src/routes/eventEngagement.js', import.meta.url));
 const errors = [];
 let browser, server, orgPreview, attendeePreview;
 const close = httpServer => httpServer ? new Promise(resolve => httpServer.close(() => resolve())) : Promise.resolve();
@@ -85,8 +85,8 @@ async function createPublishedEvent(page, title) {
   return page.url().split('/').pop();
 }
 
-// Test-only booking fixture, not a substitute for S4 checkout. Uses the same
-// shared models and inventory guard so the real S5 API can be exercised.
+// Test-only booking fixture, not a substitute for booking checkout. Uses the same
+// shared models and inventory guard so the real engagement API can be exercised.
 async function issueTicket(eventId, attendeeId) {
   return mongoose.connection.transaction(async session => {
     await Event.updateOne({ _id: eventId }, { $inc: { inventoryVersion: 1 } }, { session });
@@ -129,10 +129,10 @@ try {
   await organizer.getByLabel('Event title').fill('Browser event edited');
   await organizer.getByRole('button', { name: 'Save changes' }).click();
   await organizer.getByRole('heading', { name: 'Browser event edited', exact: true }).waitFor();
-  await viewportCheck(organizer, 's2-manage-event');
+  await viewportCheck(organizer, 'events-manage-event');
   await organizer.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My events' }).click();
   await organizer.getByRole('cell', { name: 'Browser event edited', exact: true }).waitFor();
-  await viewportCheck(organizer, 's2-event-list');
+  await viewportCheck(organizer, 'events-event-list');
   const cancelledId = await createPublishedEvent(organizer, 'Cancellation test');
   await organizer.getByRole('button', { name: 'Cancel event…' }).click();
   await organizer.getByLabel('Reason shown to attendees (optional)').fill('Browser test cancellation');
@@ -154,7 +154,7 @@ try {
     await attendee.getByRole('searchbox').fill('Browser event');
     await attendee.getByRole('button',{name:'Search',exact:true}).click();
     await attendee.getByRole('link',{name:'Browser event edited',exact:true}).waitFor();
-    await viewportCheck(attendee,'s3-discovery');
+    await viewportCheck(attendee,'discovery-discovery');
     await attendee.getByRole('link',{name:'Browser event edited',exact:true}).click();
     await attendee.getByLabel('Add a comment').fill('Browser test comment');
     await attendee.getByRole('button',{name:'Post comment'}).click();
@@ -163,10 +163,10 @@ try {
     await attendee.getByRole('button',{name:'Generate AI summary'}).click();
     await attendee.getByText('Browser test summary',{exact:true}).waitFor();
     delete app.locals.summarizeComments;
-    await viewportCheck(attendee,'s3-detail');
+    await viewportCheck(attendee,'discovery-detail');
   }
-  if (hasS4) {
-    // S4: book through the real checkout page, see the tickets, cancel once, organizer sees the attendee list.
+  if (hasBookings) {
+    // booking: book through the real checkout page, see the tickets, cancel once, organizer sees the attendee list.
     await attendee.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My bookings' }).click();
     await attendee.getByText('You have no bookings yet.', { exact: false }).waitFor();
     await attendee.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Browse events' }).click();
@@ -175,7 +175,7 @@ try {
     await attendee.getByRole('heading', { name: 'Browser event edited', exact: true }).waitFor();
     await attendee.getByLabel('Quantity of General').fill('2');
     await attendee.getByText('Total: EGP 301.00').waitFor();
-    await viewportCheck(attendee, 's4-checkout');
+    await viewportCheck(attendee, 'bookings-checkout');
     await attendee.getByRole('button', { name: 'Confirm booking' }).click();
     await attendee.getByText('Your booking is confirmed: 2 ticket(s), total EGP 301.00.').waitFor();
     assert.equal((await TicketType.findOne({ eventId })).remainingQuantity, 8);
@@ -183,7 +183,7 @@ try {
     await attendee.getByRole('heading', { name: 'My bookings', exact: true }).waitFor();
     await attendee.getByRole('list', { name: 'Tickets' }).waitFor();
     assert.equal(await attendee.getByRole('list', { name: 'Tickets' }).getByRole('listitem').count(), 2);
-    await viewportCheck(attendee, 's4-my-bookings');
+    await viewportCheck(attendee, 'bookings-my-bookings');
     attendee.once('dialog', dialog => dialog.accept());
     await attendee.getByRole('button', { name: 'Cancel booking' }).click();
     await attendee.getByText('Booking cancelled. Your tickets were released.').waitFor();
@@ -191,15 +191,15 @@ try {
     await organizer.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Bookings and attendees' }).click();
     await organizer.getByRole('row').filter({ hasText: 'Browser event edited' }).getByRole('link', { name: 'View attendees' }).click();
     await organizer.getByRole('cell', { name: attendeeEmail, exact: true }).waitFor();
-    await viewportCheck(organizer, 's4-attendee-list');
+    await viewportCheck(organizer, 'bookings-attendee-list');
     const otherBookings = await attendee.request.get(apiUrl + '/bookings/organizer/events/' + eventId, { headers: { Authorization: 'Bearer ' + token } });
     assert.equal(otherBookings.status(), 403);
   }
 
-  if (hasS5) {
+  if (hasEngagement) {
     const person = await User.findOne({ email: attendeeEmail });
     let ticket;
-    if (hasS4) {
+    if (hasBookings) {
       const type = await TicketType.findOne({eventId});
       const response = await attendee.request.post(apiUrl + '/bookings', {headers:{Authorization:'Bearer '+token},data:{eventId,items:[{ticketTypeId:String(type._id),quantity:1}],idempotencyKey:randomUUID()}});
       assert.equal(response.status(),201);
@@ -214,7 +214,7 @@ try {
     await organizer.getByLabel('Ticket code').fill(ticket.code);
     await organizer.getByRole('button', { name: 'Check in', exact: true }).click();
     await organizer.getByText('Ticket has already been used or cancelled', { exact: true }).waitFor();
-    await viewportCheck(organizer, 's5-check-in');
+    await viewportCheck(organizer, 'engagement-check-in');
     assert.equal((await Ticket.findById(ticket._id)).status, 'used');
     await attendee.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Ratings and reports' }).click();
     const article = attendee.locator('article').filter({ has: attendee.getByRole('heading', { name: 'Browser event edited', exact: true }) });
@@ -225,11 +225,11 @@ try {
     await article.getByLabel('Details (optional)').fill('Test-only report');
     await article.getByRole('button', { name: 'Report organizer' }).click();
     await article.getByText('Organizer report submitted.').waitFor();
-    await viewportCheck(attendee, 's5-feedback');
+    await viewportCheck(attendee, 'engagement-feedback');
     assert.equal(await organizer.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My events' }).count(), 1);
   }
   assert.deepEqual(errors, []);
-  console.log('Browser checks passed: accounts, real event operations, authorization, responsive layouts' + (hasS4 ? ', booking checkout, cancellation and attendee list' : '') + (hasS5 ? ', check-in and feedback with a test-only booking fixture.' : '.'));
+  console.log('Browser checks passed: accounts, real event operations, authorization, responsive layouts' + (hasBookings ? ', booking checkout, cancellation and attendee list' : '') + (hasEngagement ? ', check-in and feedback.' : '.'));
 } finally {
   await browser?.close();
   await Promise.all([close(orgPreview?.httpServer), close(attendeePreview?.httpServer), close(server)]);

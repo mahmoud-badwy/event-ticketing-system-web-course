@@ -1,4 +1,4 @@
-// S4 — Booking routes. Mounted at /api/bookings in app.js.
+// booking — Booking routes. Mounted at /api/bookings in app.js.
 import { Router } from 'express';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { asyncHandler } from '../utils/errors.js';

@@ -8,15 +8,15 @@ Organizers create and manage events, define ticket types and quantities, view bo
 
 ## Features and responsibilities
 
-| Student | Module | Scope |
+| Area | Module | Scope |
 |---|---|---|
-| S1 | Foundation and accounts | Organizer/attendee registration and login, shared authentication, project setup, deployment and documentation integration |
-| S2 | Event management | Create, edit and cancel events; define ticket types |
-| S3 | Discovery and comments | Browse, search and filter events; comments and AI summaries |
-| S4 | Booking and capacity | Simulated checkout, booking cancellation, attendee lists and concurrency-safe capacity |
-| S5 | Check-in and feedback | Ticket check-in, ratings, flags and QR-code bonus |
+| foundation | Foundation and accounts | Organizer/attendee registration and login, shared authentication, project setup, deployment and documentation integration |
+| event management | Event management | Create, edit and cancel events; define ticket types |
+| discovery | Discovery and comments | Browse, search and filter events; comments and AI summaries |
+| bookings | Booking and capacity | Simulated checkout, booking cancellation, attendee lists and concurrency-safe capacity |
+| event engagement | Check-in and feedback | Ticket check-in, ratings, flags and QR-code bonus |
 
-The S1 foundation and all eight shared Mongoose models are implemented; remaining feature endpoints and screens are planned team work. Public deployment and final integration are not claimed as complete.
+All five feature areas and all eight shared Mongoose models are implemented. Public deployment and final integration are not claimed as complete.
 
 ## Architecture and technologies
 
@@ -63,7 +63,7 @@ event-ticketing-system-web-course/
 | [Design system](development%20guide/DESIGN_SYSTEM.md) | Color palette, typography, reusable UI patterns, responsiveness and accessibility |
 | [Feature development and acceptance](development%20guide/FEATURE_DEVELOPMENT.md) | Required architecture, UI, AI coding rules, testing gates and PR acceptance checklist |
 
-Start with the setup guide before running the project. Obtain database credentials privately from S1; never commit secrets.
+Start with the setup guide before running the project. Obtain database credentials privately from the project maintainer; never commit secrets.
 
 ## Local application URLs
 
@@ -78,7 +78,7 @@ Start with the setup guide before running the project. Obtain database credentia
 
 - [API specification](docs/openapi.json)
 - [Implemented database model diagram](docs/database-schema.md)
-- [Full database design (S1–S5; lifecycle rules proposed)](docs/proposed-team-schema.md)
+- [Full database design (all features; lifecycle rules proposed)](docs/proposed-team-schema.md)
 - [Integration contract](docs/integration.md)
 - [Deployment guide](docs/deployment.md)
 - [Team contributions](docs/contributions.md)

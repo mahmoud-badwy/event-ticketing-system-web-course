@@ -3,7 +3,7 @@
     "/attendee/events": {
       "get": {
         "tags": [
-          "Attendee discovery (S3)"
+          "Attendee discovery"
         ],
         "summary": "List upcoming published events (A2) with search (A3) and filters (A4)",
         "security": [
@@ -49,10 +49,10 @@
             }
           },
           {
-            "$ref": "#/components/parameters/S3Page"
+            "$ref": "#/components/parameters/DiscoveryPage"
           },
           {
-            "$ref": "#/components/parameters/S3Limit"
+            "$ref": "#/components/parameters/DiscoveryLimit"
           }
         ],
         "responses": {
@@ -70,7 +70,7 @@
                       }
                     },
                     "pagination": {
-                      "$ref": "#/components/schemas/S3Pagination"
+                      "$ref": "#/components/schemas/DiscoveryPagination"
                     }
                   },
                   "required": [
@@ -82,13 +82,13 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/S3BadRequest"
+            "$ref": "#/components/responses/DiscoveryBadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/S3Unauthorized"
+            "$ref": "#/components/responses/DiscoveryUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/S3Forbidden"
+            "$ref": "#/components/responses/DiscoveryForbidden"
           }
         },
         "description": "Only published events that have not started yet. Unknown query parameters return 400."
@@ -97,7 +97,7 @@
     "/attendee/events/categories": {
       "get": {
         "tags": [
-          "Attendee discovery (S3)"
+          "Attendee discovery"
         ],
         "summary": "Categories that currently have upcoming events",
         "security": [
@@ -125,10 +125,10 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/S3Unauthorized"
+            "$ref": "#/components/responses/DiscoveryUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/S3Forbidden"
+            "$ref": "#/components/responses/DiscoveryForbidden"
           }
         }
       }
@@ -136,7 +136,7 @@
     "/attendee/events/{eventId}": {
       "get": {
         "tags": [
-          "Attendee discovery (S3)"
+          "Attendee discovery"
         ],
         "summary": "Event details with ticket types (read-only)",
         "description": "Only published events that have not started yet; anything else returns 404.",
@@ -147,7 +147,7 @@
         ],
         "parameters": [
           {
-            "$ref": "#/components/parameters/S3EventId"
+            "$ref": "#/components/parameters/DiscoveryEventId"
           }
         ],
         "responses": {
@@ -167,16 +167,16 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/S3BadRequest"
+            "$ref": "#/components/responses/DiscoveryBadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/S3Unauthorized"
+            "$ref": "#/components/responses/DiscoveryUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/S3Forbidden"
+            "$ref": "#/components/responses/DiscoveryForbidden"
           },
           "404": {
-            "$ref": "#/components/responses/S3NotFound"
+            "$ref": "#/components/responses/DiscoveryNotFound"
           }
         }
       }
@@ -184,7 +184,7 @@
     "/attendee/events/{eventId}/comments": {
       "get": {
         "tags": [
-          "Attendee discovery (S3)"
+          "Attendee discovery"
         ],
         "summary": "List the comments of an event, newest first (A8)",
         "security": [
@@ -194,13 +194,13 @@
         ],
         "parameters": [
           {
-            "$ref": "#/components/parameters/S3EventId"
+            "$ref": "#/components/parameters/DiscoveryEventId"
           },
           {
-            "$ref": "#/components/parameters/S3Page"
+            "$ref": "#/components/parameters/DiscoveryPage"
           },
           {
-            "$ref": "#/components/parameters/S3Limit"
+            "$ref": "#/components/parameters/DiscoveryLimit"
           }
         ],
         "responses": {
@@ -218,7 +218,7 @@
                       }
                     },
                     "pagination": {
-                      "$ref": "#/components/schemas/S3Pagination"
+                      "$ref": "#/components/schemas/DiscoveryPagination"
                     }
                   },
                   "required": [
@@ -230,22 +230,22 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/S3BadRequest"
+            "$ref": "#/components/responses/DiscoveryBadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/S3Unauthorized"
+            "$ref": "#/components/responses/DiscoveryUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/S3Forbidden"
+            "$ref": "#/components/responses/DiscoveryForbidden"
           },
           "404": {
-            "$ref": "#/components/responses/S3NotFound"
+            "$ref": "#/components/responses/DiscoveryNotFound"
           }
         }
       },
       "post": {
         "tags": [
-          "Attendee discovery (S3)"
+          "Attendee discovery"
         ],
         "summary": "Add a comment to an event (A8)",
         "description": "The author is always the authenticated attendee. The body may only contain text.",
@@ -256,7 +256,7 @@
         ],
         "parameters": [
           {
-            "$ref": "#/components/parameters/S3EventId"
+            "$ref": "#/components/parameters/DiscoveryEventId"
           }
         ],
         "requestBody": {
@@ -299,16 +299,16 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/S3BadRequest"
+            "$ref": "#/components/responses/DiscoveryBadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/S3Unauthorized"
+            "$ref": "#/components/responses/DiscoveryUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/S3Forbidden"
+            "$ref": "#/components/responses/DiscoveryForbidden"
           },
           "404": {
-            "$ref": "#/components/responses/S3NotFound"
+            "$ref": "#/components/responses/DiscoveryNotFound"
           },
           "429": {
             "description": "Comment rate limit exceeded"
@@ -319,7 +319,7 @@
     "/attendee/events/{eventId}/comments/summary": {
       "get": {
         "tags": [
-          "Attendee discovery (S3)"
+          "Attendee discovery"
         ],
         "summary": "Generate AI summary of up to 30 recent comments",
         "security": [
@@ -329,7 +329,7 @@
         ],
         "parameters": [
           {
-            "$ref": "#/components/parameters/S3EventId"
+            "$ref": "#/components/parameters/DiscoveryEventId"
           }
         ],
         "responses": {
@@ -357,13 +357,13 @@
             }
           },
           "401": {
-            "$ref": "#/components/responses/S3Unauthorized"
+            "$ref": "#/components/responses/DiscoveryUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/S3Forbidden"
+            "$ref": "#/components/responses/DiscoveryForbidden"
           },
           "404": {
-            "$ref": "#/components/responses/S3NotFound"
+            "$ref": "#/components/responses/DiscoveryNotFound"
           },
           "429": {
             "description": "Rate limit exceeded"
@@ -380,7 +380,7 @@
   },
   "components": {
     "parameters": {
-      "S3EventId": {
+      "DiscoveryEventId": {
         "name": "eventId",
         "in": "path",
         "required": true,
@@ -389,7 +389,7 @@
           "pattern": "^[a-f0-9]{24}$"
         }
       },
-      "S3Page": {
+      "DiscoveryPage": {
         "name": "page",
         "in": "query",
         "description": "Page number",
@@ -400,7 +400,7 @@
           "default": 1
         }
       },
-      "S3Limit": {
+      "DiscoveryLimit": {
         "name": "limit",
         "in": "query",
         "description": "Items per page",
@@ -413,49 +413,49 @@
       }
     },
     "responses": {
-      "S3BadRequest": {
+      "DiscoveryBadRequest": {
         "description": "Invalid input: bad id, date, page or limit, or an unknown field",
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/S3Error"
+              "$ref": "#/components/schemas/DiscoveryError"
             }
           }
         }
       },
-      "S3Unauthorized": {
+      "DiscoveryUnauthorized": {
         "description": "Missing or invalid token",
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/S3Error"
+              "$ref": "#/components/schemas/DiscoveryError"
             }
           }
         }
       },
-      "S3Forbidden": {
+      "DiscoveryForbidden": {
         "description": "Attendee accounts only",
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/S3Error"
+              "$ref": "#/components/schemas/DiscoveryError"
             }
           }
         }
       },
-      "S3NotFound": {
+      "DiscoveryNotFound": {
         "description": "Event not found (missing, draft, cancelled or already started)",
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/S3Error"
+              "$ref": "#/components/schemas/DiscoveryError"
             }
           }
         }
       }
     },
     "schemas": {
-      "S3Error": {
+      "DiscoveryError": {
         "type": "object",
         "properties": {
           "message": {
@@ -575,7 +575,7 @@
           }
         }
       },
-      "S3Pagination": {
+      "DiscoveryPagination": {
         "type": "object",
         "required": [
           "page",

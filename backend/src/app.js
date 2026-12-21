@@ -5,11 +5,11 @@ import swaggerUi from 'swagger-ui-express';
 import mongoose from 'mongoose';
 import { readFileSync } from 'node:fs';
 import authRoutes from './routes/auth.js';
-import s5Routes from './routes/s5.js';
+import engagementRoutes from './routes/eventEngagement.js';
 import eventRoutes from './routes/events.js';
 import bookingRoutes from './routes/bookings.js';
 import attendeeEventRoutes from './routes/attendeeEvents.js';
-import { DEFAULT_CHECK_IN_WINDOW_MINUTES } from './services/s5.js';
+import { DEFAULT_CHECK_IN_WINDOW_MINUTES } from './services/eventEngagement.js';
 import { errorHandler } from './middleware/error.js';
 import { HttpError } from './utils/errors.js';
 export function createApp({
@@ -19,7 +19,7 @@ export function createApp({
   const app = express();
   app.locals.jwtSecret = jwtSecret;
   if (!Number.isSafeInteger(checkInWindowMinutes) || checkInWindowMinutes < 1 || checkInWindowMinutes > 1440) {
-    throw new Error('S5_CHECK_IN_WINDOW_MINUTES must be a whole number from 1 to 1440');
+    throw new Error('CHECK_IN_WINDOW_MINUTES must be a whole number from 1 to 1440');
   }
   app.locals.checkInWindowMinutes = checkInWindowMinutes;
   app.set('trust proxy', trustProxy);
@@ -32,10 +32,10 @@ export function createApp({
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(spec));
   app.use('/api/auth', authRoutes);
   app.use('/api/events', eventRoutes);
-  app.use('/api/s5', s5Routes);
+  app.use('/api/event-engagement', engagementRoutes);
   app.use('/api/attendee/events', attendeeEventRoutes);
   app.use('/api/bookings', bookingRoutes);
-  // S2–S5: mount feature routers here before the 404 handler.
+  // Mount feature routers before the 404 handler.
   app.use((req, res, next) => next(new HttpError(404, 'Route not found')));
   app.use(errorHandler);
   return app;

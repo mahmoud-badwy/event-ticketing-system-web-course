@@ -1,6 +1,6 @@
 # Eventline — Event Ticketing System
 
-University Web Development project 2. MERN monorepo: one Express/Mongoose backend, two independent React/Vite portals. S1 authentication is the foundation; S2–S5 extend it.
+University Web Development project 2. MERN monorepo: one Express/Mongoose backend, two independent React/Vite portals. foundation authentication is the foundation; event features extend it.
 
 ## Requirements
 - Node.js 22 LTS and npm: https://nodejs.org/en/download
@@ -25,7 +25,7 @@ The team already uses one shared MongoDB Atlas development database. Do not crea
 
 ### Connect using MongoDB Compass
 1. Download and install [MongoDB Compass](https://downloads.mongodb.com/compass/mongodb-compass-1.53.3-win32-x64.exe).
-2. Obtain your connection URI and the agreed database name privately from S1. Prefer individual database credentials with access to the same shared database. Ask S1 to allowlist your current public IP in Atlas if required.
+2. Obtain your connection URI and the agreed database name privately from foundation. Prefer individual database credentials with access to the same shared database. Ask foundation to allowlist your current public IP in Atlas if required.
 3. Open Compass and select **Add new connection** (or **New Connection**).
 4. Paste your provided MongoDB URI into the connection string field. Replace any credential placeholders with your assigned credentials; percent-encode special characters in the password when constructing a URI.
 5. Optionally name the connection Eventline Development, then click **Connect** (or **Save & Connect**).
@@ -66,7 +66,7 @@ VITE_API_URL=http://localhost:5000/api
 ```
 Never place secrets in VITE variables or commit .env. Keep .env.example updated with placeholders only.
 
-## 4. Initialize database (S1 or designated maintainer only)
+## 4. Initialize database (foundation or designated maintainer only)
 
 With the shared Atlas URI configured in backend/.env, run from the repository root:
 
@@ -127,6 +127,6 @@ Do not set TEST_MONGODB_URI to the shared development database URI. Database int
 ## Team workflow
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) before coding. Pull main, create a feature branch and open a PR. See [integration contract](../docs/integration.md), [API specification](../docs/openapi.json), [database diagram](../docs/database-schema.md), [proposed team schema](../docs/proposed-team-schema.md), [deployment](../docs/deployment.md), [contributions](../docs/contributions.md) and [discussion guide](../docs/discussion.md).
 
-S1 implements accounts and shared setup. Other modules, final integration and public deployment must be completed and verified by the team. Every contributor must understand their own code.
+foundation implements accounts and shared setup. Other modules, final integration and public deployment must be completed and verified by the team. Every contributor must understand their own code.
 
 References: [Compass connection guide](https://www.mongodb.com/docs/compass/connect/), [npm workspaces](https://docs.npmjs.com/cli/using-npm/workspaces), [Vite env](https://vite.dev/guide/env-and-mode).
