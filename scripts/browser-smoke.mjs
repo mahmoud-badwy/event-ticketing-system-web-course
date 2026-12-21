@@ -4,6 +4,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import mongoose from 'mongoose';
+import QRCode from 'qrcode';
 import { preview } from 'vite';
 import { createApp } from '../backend/src/app.js';
 import { models, User, Event, TicketType, Booking, Ticket } from '../backend/src/models/index.js';
@@ -111,7 +112,12 @@ try {
   server = await new Promise(resolve => { const listener = app.listen(5000, '127.0.0.1', () => resolve(listener)); });
   orgPreview = await preview({ root: resolve('organizer-app'), preview: { host: 'localhost', port: 5173, strictPort: true } });
   attendeePreview = await preview({ root: resolve('attendee-app'), preview: { host: 'localhost', port: 5174, strictPort: true } });
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({
+    headless: true,
+    ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE } : {}),
+    // Isolated synthetic camera for the start/stop lifecycle test, not fake QR decoding.
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']
+  });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'UTC' });
   // Deterministic test image only; all application API requests go to real Express/MongoDB.
   await context.route('https://example.test/event.png', route => route.fulfill({
@@ -188,6 +194,8 @@ try {
     await attendee.getByRole('button', { name: 'Cancel booking' }).click();
     await attendee.getByText('Booking cancelled. Your tickets were released.').waitFor();
     assert.equal((await TicketType.findOne({ eventId })).remainingQuantity, 10);
+    await attendee.getByText('cancelled', { exact: true }).first().waitFor();
+    assert.equal(await attendee.getByRole('button', { name: 'Show QR code' }).count(), 0);
     await organizer.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Bookings and attendees' }).click();
     await organizer.getByRole('row').filter({ hasText: 'Browser event edited' }).getByRole('link', { name: 'View attendees' }).click();
     await organizer.getByRole('cell', { name: attendeeEmail, exact: true }).waitFor();
@@ -208,9 +216,49 @@ try {
     await Event.updateOne({ _id: eventId }, { $set: { startsAt: new Date(Date.now() - 60000) } });
     await organizer.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Check-in and no-shows' }).click();
     await organizer.getByLabel('Event', { exact: true }).selectOption(eventId);
-    await organizer.getByLabel('Ticket code').fill(ticket.code);
-    await organizer.getByRole('button', { name: 'Check in', exact: true }).click();
+    // Real QR generation in the attendee portal and decoding in the organizer portal.
+    await attendee.goto(attendeeUrl + '/bookings');
+    const ticketRow = attendee.getByRole('listitem').filter({ hasText: ticket.code });
+    await ticketRow.getByRole('button', { name: 'Show QR code' }).click();
+    const qr = ticketRow.getByRole('img', { name: 'Ticket QR code for check-in' });
+    await qr.waitFor();
+    const qrSource = await qr.getAttribute('src');
+    assert(qrSource.startsWith('data:image/png;base64,'));
+    const ticketImage = { name: 'ticket.png', mimeType: 'image/png', buffer: Buffer.from(qrSource.split(',')[1], 'base64') };
+    await viewportCheck(attendee, 's5-ticket-qr');
+
+    await organizer.bringToFront();
+    await organizer.getByRole('button', { name: 'Start QR scanner' }).click();
+    const video = organizer.locator('video');
+    await video.waitFor();
+    await organizer.waitForFunction(() => document.querySelector('video')?.srcObject?.getVideoTracks().some(track => track.readyState === 'live'));
+    const track = await video.evaluateHandle(element => element.srcObject.getVideoTracks()[0]);
+    await organizer.getByRole('button', { name: 'Stop QR scanner' }).click();
+    await organizer.waitForFunction(cameraTrack => cameraTrack.readyState === 'ended', track);
+    await track.dispose();
+
+    const invalidQr = await QRCode.toDataURL('https://example.test/not-a-ticket');
+    await organizer.getByLabel('Scan QR image').setInputFiles({ name: 'invalid.png', mimeType: 'image/png', buffer: Buffer.from(invalidQr.split(',')[1], 'base64') });
+    await organizer.getByText('Enter or scan a valid Eventline ticket code (64 hexadecimal characters).', { exact: true }).waitFor();
+    assert.equal((await Ticket.findById(ticket._id)).status, 'valid');
+
+    const isCheckInResponse = response => response.url().endsWith(`/s5/organizer/events/${eventId}/check-in`) && response.request().method() === 'POST';
+    const [qrResponse] = await Promise.all([
+      organizer.waitForResponse(isCheckInResponse),
+      organizer.getByLabel('Scan QR image').setInputFiles(ticketImage)
+    ]);
+    assert.equal(qrResponse.status(), 200);
     await organizer.getByText(/Ticket checked in at/).waitFor();
+    await attendee.reload();
+    await attendee.getByRole('listitem').filter({ hasText: ticket.code }).getByText('used', { exact: true }).waitFor();
+    assert.equal(await attendee.getByRole('listitem').filter({ hasText: ticket.code }).getByRole('button', { name: 'Show QR code' }).count(), 0);
+    // Both repeated QR scans and the existing manual entry must reject a used ticket.
+    const [duplicateQrResponse] = await Promise.all([
+      organizer.waitForResponse(isCheckInResponse),
+      organizer.getByLabel('Scan QR image').setInputFiles(ticketImage)
+    ]);
+    assert.equal(duplicateQrResponse.status(), 409);
+    await organizer.getByText('Ticket has already been used or cancelled', { exact: true }).waitFor();
     await organizer.getByLabel('Ticket code').fill(ticket.code);
     await organizer.getByRole('button', { name: 'Check in', exact: true }).click();
     await organizer.getByText('Ticket has already been used or cancelled', { exact: true }).waitFor();
@@ -229,7 +277,7 @@ try {
     assert.equal(await organizer.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My events' }).count(), 1);
   }
   assert.deepEqual(errors, []);
-  console.log('Browser checks passed: accounts, real event operations, authorization, responsive layouts' + (hasS4 ? ', booking checkout, cancellation and attendee list' : '') + (hasS5 ? ', check-in and feedback with a test-only booking fixture.' : '.'));
+  console.log('Browser checks passed: accounts, real event operations, authorization, responsive layouts' + (hasS4 ? ', booking checkout, cancellation and attendee list' : '') + (hasS5 ? ', QR and manual check-in and feedback.' : '.'));
 } finally {
   await browser?.close();
   await Promise.all([close(orgPreview?.httpServer), close(attendeePreview?.httpServer), close(server)]);

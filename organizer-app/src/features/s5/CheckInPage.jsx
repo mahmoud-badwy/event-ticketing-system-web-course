@@ -1,38 +1,60 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../../shared/AuthContext.jsx';
 import FeaturePage, { Feedback, formatEventTime, PageControls } from '../../../../shared/s5/FeaturePage.jsx';
+import { normalizeTicketCode } from '../../../../shared/s5/ticketCode.mjs';
+import TicketScanner from './TicketScanner.jsx';
 
 function CheckInForm({ path }) {
   const { request } = useAuth();
+  const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const inFlight = useRef(false);
 
-  async function submit(submission) {
-    submission.preventDefault();
-    const form = submission.currentTarget;
-    const code = new FormData(form).get('code');
+  const scannerError = useCallback(message => {
+    setError(message);
+    setNotice('');
+  }, []);
+
+  const checkIn = useCallback(async value => {
+    if (inFlight.current) return;
     setError('');
     setNotice('');
+    const payload = normalizeTicketCode(value);
+    if (!payload) {
+      setError('Enter or scan a valid Eventline ticket code (64 hexadecimal characters).');
+      return;
+    }
+    setCode(payload);
+    inFlight.current = true;
     setBusy(true);
     try {
-      const { checkedInAt } = await request(`${path}/check-in`, { method: 'POST', body: { code } });
-      form.reset();
+      const { checkedInAt } = await request(`${path}/check-in`, { method: 'POST', body: { code: payload } });
+      setCode('');
       setNotice(`Ticket checked in at ${formatEventTime(checkedInAt)}.`);
     } catch (failure) {
       setError(failure.message);
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
+  }, [path, request]);
+
+  function submit(event) {
+    event.preventDefault();
+    if (!scanning) checkIn(code);
   }
 
   return (
     <div className="account">
       <h2>Check in a ticket</h2>
       <form onSubmit={submit}>
-        <label>Ticket code<input name="code" required minLength={64} maxLength={64} autoComplete="off" spellCheck={false} /></label>
-        <button className="primary" disabled={busy}>{busy ? 'Checking in…' : 'Check in'}</button>
+        <label>Ticket code<input name="code" required minLength={64} maxLength={64} autoComplete="off" spellCheck={false} value={code} onChange={event => setCode(event.target.value)} disabled={busy || scanning} /></label>
+        <button className="primary" disabled={busy || scanning}>{busy ? 'Checking in…' : 'Check in'}</button>
       </form>
+      <TicketScanner disabled={busy} onScan={checkIn} onError={scannerError} onActivityChange={setScanning} />
       <Feedback error={error} notice={notice} />
     </div>
   );

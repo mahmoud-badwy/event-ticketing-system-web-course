@@ -4,7 +4,7 @@ Eventline is a university Web Development (Fall 2026) project based on Project I
 
 ## Project overview
 
-Organizers create and manage events, define ticket types and quantities, view bookings and check attendees in. Attendees discover events, reserve tickets using simulated checkout, manage bookings, rate events and leave comments. The platform also plans AI-powered comment summaries, a flagging system and optional QR-code check-in.
+Organizers create and manage events, define ticket types and quantities, view bookings and check attendees in. Attendees discover events, reserve tickets using simulated checkout, manage bookings, rate events and leave comments. The platform includes AI-powered comment summaries, a flagging system and QR-code check-in (camera, local QR image or manual ticket code).
 
 ## Features and responsibilities
 
@@ -16,7 +16,7 @@ Organizers create and manage events, define ticket types and quantities, view bo
 | S4 | Booking and capacity | Simulated checkout, booking cancellation, attendee lists and concurrency-safe capacity |
 | S5 | Check-in and feedback | Ticket check-in, ratings, flags and QR-code bonus |
 
-The S1 foundation and all eight shared Mongoose models are implemented; remaining feature endpoints and screens are planned team work. Public deployment and final integration are not claimed as complete.
+The S1 foundation, all eight shared Mongoose models and S2–S5 feature endpoints/screens are implemented in source. Public deployment and final integration are not claimed as complete.
 
 ## Architecture and technologies
 
@@ -80,6 +80,7 @@ Start with the setup guide before running the project. Obtain database credentia
 - [Implemented database model diagram](docs/database-schema.md)
 - [Full database design (S1–S5; lifecycle rules proposed)](docs/proposed-team-schema.md)
 - [Integration contract](docs/integration.md)
+- [QR check-in bonus](docs/s5-qr-check-in.md)
 - [Deployment guide](docs/deployment.md)
 - [Team contributions](docs/contributions.md)
 - [Discussion preparation](docs/discussion.md)

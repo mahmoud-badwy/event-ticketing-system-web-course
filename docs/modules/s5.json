@@ -114,8 +114,8 @@
         "tags": [
           "S5"
         ],
-        "summary": "Check in a ticket by code",
-        "description": "Organizer only. The event must be owned and published, the booking confirmed, and the ticket valid within the event check-in window. A repeated request returns 409.",
+        "summary": "Check in a ticket by manual or QR-decoded code",
+        "description": "Organizer only. Accepts the existing 64-character hexadecimal ticket code entered manually or decoded from a QR on the client; never upload an image to this endpoint. The event must be owned and published, the booking confirmed, and the ticket valid within the event check-in window. A repeated request returns 409.",
         "security": [
           {
             "bearerAuth": []
