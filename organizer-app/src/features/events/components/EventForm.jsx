@@ -11,6 +11,7 @@ export default function EventForm({ initial, submitLabel, busyLabel, onSubmit, l
   async function submit(e) {
     e.preventDefault();
     setError('');
+    // FormData reads every input by its name attribute. A disabled input (date/venue when locked) is not included.
     const data = Object.fromEntries(new FormData(e.currentTarget));
     const fields = {
       title: data.title,
@@ -20,8 +21,10 @@ export default function EventForm({ initial, submitLabel, busyLabel, onSubmit, l
       imageUrl: data.imageUrl,
       ...(data.startsAt ? { startsAt: fromLocalInput(data.startsAt) } : {})
     };
+    // never send date or venue after sales. The browser only helps; the server rejects it with 409 anyway.
     if (lockSchedule) { delete fields.startsAt; delete fields.venue; }
     let payload = fields;
+    // edit mode (PATCH): send only the fields that changed. The date is compared by time value, text after trim().
     if (initial) {
       payload = Object.fromEntries(Object.entries(fields).filter(([key, value]) =>
         key === 'startsAt' ? new Date(value).getTime() !== new Date(initial.startsAt).getTime() : value.trim() !== String(initial[key])));
@@ -30,6 +33,7 @@ export default function EventForm({ initial, submitLabel, busyLabel, onSubmit, l
     setBusy(true);
     try { await onSubmit(payload); }
     catch (err) { setError(err.message === 'Failed to fetch' ? 'Cannot reach the API. Check your connection.' : err.message); }
+    // busy disables the submit button so a double click cannot send the request twice.
     finally { setBusy(false); }
   }
 

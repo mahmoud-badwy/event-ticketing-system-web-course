@@ -31,6 +31,8 @@ export default function ManageEventPage() {
     return () => { active = false; };
   }, [eventId, request]);
 
+  // shared helper for publish/cancel: clear messages, set busy, call the API, show the returned event and a success text,
+  // or the error message. finally always clears busy.
   async function act(action, success) {
     setError(''); setMessage(''); setBusy(true);
     try { const data = await action(); setEvent(data.event); setMessage(success(data)); return true; }
@@ -59,6 +61,7 @@ export default function ManageEventPage() {
   if (!event) return <EventsShell><p role="status">Loading event…</p></EventsShell>;
 
   const started = hasStarted(event);
+  // same rule as the server (cancelled or started events cannot change). The server still enforces it.
   const editable = event.status !== 'cancelled' && !started;
   const sold = ticketsSold(event);
 

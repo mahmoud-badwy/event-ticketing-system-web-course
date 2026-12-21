@@ -7,12 +7,14 @@ import { formatDateTime, statusLabel, ticketsSold, ticketsTotal } from '../utils
 // O2/O4: list of the organizer's own events.
 export default function MyEventsPage() {
   const { request } = useAuth();
+  // null = still loading, [] = loaded but empty. That is how the page tells the loading and empty states apart.
   const [events, setEvents] = useState(null);
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
 
   useEffect(() => {
+    // 'active' ignores a late answer if the user changed page or left the screen before it arrived (avoids showing stale data).
     let active = true;
     setError(''); setEvents(null);
     request(`/events/mine?page=${page}`)

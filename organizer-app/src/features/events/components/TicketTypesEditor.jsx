@@ -12,6 +12,7 @@ export default function TicketTypesEditor({ event, editable, onChanged }) {
   const [message, setMessage] = useState('');
   const base = `/events/${event._id}/ticket-types`;
 
+  // converts what the organizer typed (price in EGP) to what the API wants (piastres, quantity as a number).
   function read(form) {
     const data = Object.fromEntries(new FormData(form));
     const priceMinor = poundsToMinor(data.price);
@@ -19,6 +20,7 @@ export default function TicketTypesEditor({ event, editable, onChanged }) {
     return { name: data.name.trim(), priceMinor, capacity: Number(data.capacity) };
   }
 
+  // shared helper for add/save/delete: call the API, show a message, then onChanged() reloads the event so the table is fresh.
   async function run(action, success) {
     setError(''); setMessage(''); setBusy(true);
     try { await action(); setMessage(success); await onChanged(); return true; }
@@ -38,6 +40,7 @@ export default function TicketTypesEditor({ event, editable, onChanged }) {
     e.preventDefault();
     let body;
     try { body = read(e.currentTarget); } catch (err) { setError(err.message); return; }
+    // PATCH only the fields that changed; if nothing changed, just close the edit row.
     const changes = Object.fromEntries(Object.entries(body).filter(([key, value]) => value !== ticketType[key]));
     if (!Object.keys(changes).length) { setEditingId(null); return; }
     if (await run(() => request(`${base}/${ticketType._id}`, { method: 'PATCH', body: changes }), `Ticket type "${body.name}" updated.`)) setEditingId(null);
