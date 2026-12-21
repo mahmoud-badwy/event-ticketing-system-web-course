@@ -3,3 +3,23 @@
 .portal-actions,.portal-nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
 .portal-actions{justify-content:flex-end}
 @media(max-width:740px){.dashboard header{flex-wrap:wrap}.portal-actions{justify-content:flex-start}.dashboard > section{padding:32px 16px}.dashboard h1{font-size:clamp(30px,8vw,42px);overflow-wrap:anywhere}}
+
+/* Marketplace shell shared by both portals. */
+:root{background:#f7f7fb;color:#19182b;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.dashboard header{position:sticky;top:0;z-index:10;padding:16px clamp(16px,4vw,64px);box-shadow:0 2px 12px #231b4810;gap:16px}
+.dashboard > section{max-width:1250px;padding:36px 24px 64px}
+.portal-brand{color:#211b53;text-decoration:none;white-space:nowrap}
+.portal-nav{gap:4px}
+.portal-nav a{font-size:14px;color:#50506b;text-decoration:none;padding:10px 12px;border-radius:8px}
+.portal-nav a:hover,.portal-nav a.active{background:#eeecff;color:#4938b5}
+.portal-actions>button{font-size:13px;font-weight:650}
+.dashboard h1{letter-spacing:-1.6px}
+.account,.modules>div{border-color:#e8e6f0;box-shadow:0 4px 16px #231b4807;border-radius:16px}
+.primary:hover{background:#3e32a6}
+.workspace-banner{display:flex;align-items:center;justify-content:space-between;gap:24px;background:#211b53;color:white;padding:clamp(24px,4vw,48px);border-radius:22px;margin-bottom:28px}
+.workspace-banner h1{margin-bottom:12px}
+.workspace-banner p{color:#e2dfff;margin:0}
+.workspace-cta{white-space:nowrap;border-radius:10px;text-decoration:none;background:white;color:#211b53}
+.workspace-cta:hover{background:#e5dfff}
+.modules>div a{display:block;text-decoration:none;padding:10px 0}
+@media(max-width:740px){.dashboard header{position:static}.portal-nav{gap:0}.portal-nav a{font-size:12px;padding:8px}.dashboard > section{padding:24px 16px 48px}.workspace-banner{align-items:flex-start;flex-direction:column}.dashboard h1{letter-spacing:-1px}}

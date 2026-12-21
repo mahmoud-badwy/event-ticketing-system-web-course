@@ -13,7 +13,7 @@ const bookingRoutes = [
   { path: '/events/:eventId/bookings', element: <EventBookings /> }
 ];
 createRoot(document.getElementById('root')).render(
-  <Portal role="organizer" baseUrl={import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}
+  <Portal role="organizer" basename={import.meta.env.BASE_URL} baseUrl={import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}
     routes={[...eventRoutes, ...bookingRoutes, { path, element: <CheckInPage /> }]}
     links={[...eventLinks, { to: '/bookings', label: 'Bookings and attendees' }, { to: path, label: 'Check-in and no-shows' }]} />
 );
