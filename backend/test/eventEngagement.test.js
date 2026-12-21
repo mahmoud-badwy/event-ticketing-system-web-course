@@ -7,22 +7,22 @@ import { createApp } from '../src/app.js';
 import { Booking, Event, Flag, Rating, Ticket, TicketType, User } from '../src/models/index.js';
 import { signToken } from '../src/utils/auth.js';
 
-const jwtSecret = 's5-test-secret-at-least-32-characters';
+const jwtSecret = 'engagement-test-secret-at-least-32-characters';
 const app = request(createApp({ jwtSecret }));
-const prefix = '/api/s5';
+const prefix = '/api/event-engagement';
 
-test('S5 routes require authentication and configuration rejects a bad window', async () => {
+test('Event engagement routes require authentication and configuration rejects a bad window', async () => {
   const oid = new mongoose.Types.ObjectId();
   await app.get(`${prefix}/organizer/events`).expect(401);
   await app.post(`${prefix}/organizer/events/${oid}/check-in`).send({}).expect(401);
   await app.get(`${prefix}/attendee/events`).expect(401);
   await app.put(`${prefix}/attendee/events/${oid}/rating`).send({ score: 5 }).expect(401);
-  assert.throws(() => createApp({ jwtSecret, checkInWindowMinutes: -1 }), /S5_CHECK_IN_WINDOW_MINUTES/);
+  assert.throws(() => createApp({ jwtSecret, checkInWindowMinutes: -1 }), /CHECK_IN_WINDOW_MINUTES/);
 });
 
-test('S5 integration with MongoDB transactions', { skip: !process.env.TEST_MONGODB_URI }, async t => {
+test('Event engagement integration with MongoDB transactions', { skip: !process.env.TEST_MONGODB_URI }, async t => {
   await mongoose.connect(process.env.TEST_MONGODB_URI, {
-    dbName: `eventline_s5_test_${randomUUID().replaceAll('-', '')}`
+    dbName: `eventline_engagement_test_${randomUUID().replaceAll('-', '')}`
   });
   t.after(async () => {
     try { await mongoose.connection.dropDatabase(); }

@@ -4,7 +4,7 @@ import { createApp } from './app.js';
 import { connectDB } from './config/db.js';
 import User from './models/User.js';
 try {
-  const checkInWindow = process.env.S5_CHECK_IN_WINDOW_MINUTES;
+  const checkInWindow = process.env.CHECK_IN_WINDOW_MINUTES ?? process.env['S5_CHECK_IN_WINDOW_MINUTES'];
   const app = createApp({
     jwtSecret: process.env.JWT_SECRET,
     origins: (process.env.CLIENT_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean),

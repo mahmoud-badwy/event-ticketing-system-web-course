@@ -1,11 +1,11 @@
-# S5 — QR-code check-in bonus (O6)
+# QR-code check-in bonus (O6)
 
 ## Scope and contract
 
 - Attendee: display a scannable QR for each valid ticket on a confirmed booking in My bookings.
 - Organizer: use a camera or choose a QR image to check in a ticket for the currently selected event. Keep manual code entry.
 - Payload: the existing 64-character hexadecimal Ticket.code, without a URL or other personal information. Generate and decode on-device; never send the QR image or camera stream to the API.
-- Use the existing POST /api/s5/organizer/events/:eventId/check-in with { "code": "..." }. The same authenticated endpoint enforces event ownership, published status, time window, confirmed booking, valid ticket, and atomic single-use check-in. No new API, schema, collection, environment secret or data migration.
+- Use the existing POST /api/event-engagement/organizer/events/:eventId/check-in with { "code": "..." }. The same authenticated endpoint enforces event ownership, published status, time window, confirmed booking, valid ticket, and atomic single-use check-in. No new API, schema, collection, environment secret or data migration.
 - Dependencies approved for this feature: qrcode (attendee generator) and qr-scanner (organizer camera/image reader). Camera permission and HTTPS (or localhost) are required for the camera; image and manual input are alternatives.
 - Preserve the purple/white visual design, page navigation, and all existing attendance/report behavior.
 
@@ -32,7 +32,9 @@
 
 Use a dedicated isolated MongoDB replica set for integration/browser checks, never the team's shared development database.
 
-## Verification results
+## Original QR branch verification results
+
+The following results were recorded before integration with the renamed feature paths; merged-branch CI must verify the combined implementation.
 
 - PASS — clean dependency installation and pinned QR workspace dependencies; existing package versions unchanged.
 - PASS — `npm test` with isolated MongoDB 7.0.14 replica set: 34 passed, 0 failed, 0 skipped (includes 2 QR input tests and existing concurrent booking/check-in tests).
@@ -40,6 +42,6 @@ Use a dedicated isolated MongoDB replica set for integration/browser checks, nev
 - PASS — `npm run docs:merge`: source OpenAPI module regenerated successfully; no database schema changes.
 - PASS — `node scripts/browser-smoke.mjs`: real Express API, isolated MongoDB, Chromium. Tests covered attendee-generated QR PNG decoded by organizer image scanner, invalid QR, successful check-in, duplicate QR/manual rejection, used/cancelled QR suppression, fake-camera start/stop and media track release, existing account/event/booking/feedback flows, and responsive widths 360/740/1024/1440.
 - NOT RUN — physical camera scan in different devices/browsers and explicit permission denial on a real device. On-device verification remains recommended; image and manual alternatives are implemented.
-- NOT RUN — peer PR review/public deployment. This is a source archive; project version control and deployment remain with the team.
+- NOT RUN — peer PR review/public deployment. Public deployment remains with the team.
 
 No shared Atlas connection, real account or payment data was used. Tests ran with Node.js 24 in the available environment; project setup recommends Node.js 22 LTS.

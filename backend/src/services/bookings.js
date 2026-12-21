@@ -1,4 +1,4 @@
-// S4 — Booking business logic (A5 booking, A6 cancellation).
+// booking — Booking business logic (A5 booking, A6 cancellation).
 // Every function here changes several documents, so each one runs inside a
 // MongoDB transaction: either ALL the changes are saved, or NONE of them.
 import mongoose from 'mongoose';

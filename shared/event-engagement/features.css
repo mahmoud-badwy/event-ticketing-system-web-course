@@ -1,0 +1,44 @@
+.engagement-page .account {
+  overflow-wrap: anywhere;
+}
+
+.engagement-page .account form {
+  margin: 18px 0;
+}
+
+.engagement-page .engagement-field {
+  display: grid;
+  gap: 8px;
+}
+
+.engagement-page select,
+.engagement-page textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d5dae5;
+  border-radius: 9px;
+  background: white;
+  color: #17213a;
+  font: inherit;
+}
+
+.engagement-page select:focus-visible,
+.engagement-page textarea:focus-visible {
+  outline: 3px solid #a69eff;
+  outline-offset: 2px;
+}
+
+.engagement-page textarea {
+  resize: vertical;
+}
+
+.engagement-page .account button {
+  justify-self: start;
+}
+
+
+.engagement-page .error {
+  margin-bottom: 12px;
+}
+
+.engagement-page .engagement-pagination{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:16px 0}

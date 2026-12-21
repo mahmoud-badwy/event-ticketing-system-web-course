@@ -61,7 +61,7 @@ shared/components/  # only genuinely reusable UI
 - Derive user identity from req.user; enforce role and resource ownership separately. Client-side role checks never replace backend authorization. Verify referenced records and relationships.
 - Reuse the eight existing models exported by backend/src/models/index.js; do not create duplicate collections or rename fields. Use ObjectId references, UTC dates, integer EGP minor units and documented enums. Mongoose document validation alone is not enough for query updates or cross-document invariants.
 - Booking/cancellation/check-in must follow the transaction and guarded-write protocol in the database design. Protect against overselling, duplicate retries, repeated check-in and double inventory release. No real payment credentials or payment gateway.
-- Coordinate schema/index changes with owners and S1. Never run destructive migrations or test database cleanup against shared development data. Only a designated maintainer runs db:init when schema/index changes require it.
+- Coordinate schema/index changes with owners and foundation. Never run destructive migrations or test database cleanup against shared development data. Only a designated maintainer runs db:init when schema/index changes require it.
 - AI features: keep provider keys server-side, treat user comments as untrusted content, bound input/output, handle failure, and never invent a successful result.
 
 ## 4. Frontend and design rules
@@ -94,10 +94,10 @@ All applicable gates must pass before merge. A skipped or unexecuted check is no
 
 These are examples of measurable criteria, not claims that features are already implemented.
 
-- S2 event creation: organizer creates valid event; invalid data returns 400; attendee cannot create; another organizer cannot edit; cancelled events excluded from discovery.
-- S3 discovery/comments: only eligible events shown; search/filter combinations and empty results work; comment permissions enforced; AI failure shown without losing comments.
-- S4 booking: valid request creates booking and exact number of tickets; insufficient stock returns 409 without partial writes; concurrent last-ticket requests cannot oversell; retry does not create duplicates; cancellation restores stock once.
-- S5 check-in/ratings/flags: organizer only checks in own event tickets; repeat scan rejected; rating and report eligibility follow approved policy; duplicate ratings/flags handled as documented.
+- event management event creation: organizer creates valid event; invalid data returns 400; attendee cannot create; another organizer cannot edit; cancelled events excluded from discovery.
+- discovery discovery/comments: only eligible events shown; search/filter combinations and empty results work; comment permissions enforced; AI failure shown without losing comments.
+- bookings booking: valid request creates booking and exact number of tickets; insufficient stock returns 409 without partial writes; concurrent last-ticket requests cannot oversell; retry does not create duplicates; cancellation restores stock once.
+- event engagement check-in/ratings/flags: organizer only checks in own event tickets; repeat scan rejected; rating and report eligibility follow approved policy; duplicate ratings/flags handled as documented.
 
 For each actual feature, write Given/When/Then scenarios before coding. Include at least one happy path, invalid input, unauthorized access, forbidden role/ownership (where applicable), failure handling and relevant edge cases.
 
@@ -118,8 +118,8 @@ Manual end-to-end review: start npm run dev; check API health, both registration
 
 ## 7. Documentation and pull request rules
 
-- Add/update docs/modules/sN.json for changed API paths, methods, request/response schemas, status codes and bearerAuth references. Avoid duplicate component names.
-- Update docs/schema-modules/s2-s5.mmd and full database design only if model changes are approved. Run docs:merge; commit generated docs/openapi.json and docs/database-schema.md when changed. Do not hand-edit generated files.
+- Add/update docs/modules/<feature>.json for changed API paths, methods, request/response schemas, status codes and bearerAuth references. Avoid duplicate component names.
+- Update docs/schema-modules/event-domain.mmd and full database design only if model changes are approved. Run docs:merge; commit generated docs/openapi.json and docs/database-schema.md when changed. Do not hand-edit generated files.
 - Update docs/contributions.md with actual contribution.
 - Follow feature branch naming and PR workflow in CONTRIBUTING.md. Never force-push shared branches or commit .env, secrets, node_modules, dist or unrelated generated artifacts.
 - Reviewers reject any failing applicable gate, unauthorized schema/architecture change, security defect, fake functionality or missing required evidence.

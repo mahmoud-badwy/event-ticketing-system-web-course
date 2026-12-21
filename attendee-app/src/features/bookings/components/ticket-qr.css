@@ -1,4 +1,4 @@
-/* S5 QR bonus, scoped to the ticket row in My bookings. */
+/* QR check-in, scoped to the ticket row in My bookings. */
 .bookings-page .ticket-qr { flex-basis: 100%; min-width: 0; }
 .bookings-page .ticket-qr-panel { margin-top: 12px; }
 .bookings-page .ticket-qr-panel img {

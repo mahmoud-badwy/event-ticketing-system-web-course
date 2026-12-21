@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import Portal from '../../shared/Portal.jsx';
 import { eventRoutes, eventLinks } from './features/events/routes.jsx';
-import CheckInPage from './features/s5/CheckInPage.jsx';
+import CheckInPage from './features/check-in/CheckInPage.jsx';
 import OrganizerBookings from './features/bookings/pages/OrganizerBookings.jsx';
 import EventBookings from './features/bookings/pages/EventBookings.jsx';
 

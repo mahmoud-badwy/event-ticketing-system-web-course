@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeTicketCode } from '../../shared/s5/ticketCode.mjs';
+import { normalizeTicketCode } from '../../shared/event-engagement/ticketCode.mjs';
 
 test('QR payload matches the existing ticket code contract', () => {
   const code = 'ab0123456789cdfe'.repeat(4);

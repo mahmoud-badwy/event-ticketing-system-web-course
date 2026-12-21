@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import QRCode from 'qrcode';
-import { normalizeTicketCode } from '../../../../../shared/s5/ticketCode.mjs';
+import { normalizeTicketCode } from '../../../../../shared/event-engagement/ticketCode.mjs';
 import './ticket-qr.css';
 
 export default function TicketQr({ code }) {
