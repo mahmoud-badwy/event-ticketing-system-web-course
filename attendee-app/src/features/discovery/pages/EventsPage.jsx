@@ -36,9 +36,7 @@ export default function EventsPage() {
 
   return (
     <DashboardLayout className="discovery-page">
-      <p className="eyebrow">DISCOVER</p>
-      <h1>Upcoming events</h1>
-      <p>Find something to do: search by name or place, then narrow it down by category and date.</p>
+      <div className="market-hero"><div><h1>Upcoming events</h1><p>Discover live experiences, meet new people and book your next great day out.</p></div></div>
 
       <EventFilters key={filterQuery(applied).toString()} applied={applied} onApply={apply} onClear={() => setParams({})} />
 
@@ -52,9 +50,9 @@ export default function EventsPage() {
         </div>
       )}
       {events?.length > 0 && (
-        <div className="ev-grid" aria-live="polite">
+        <><div className="market-results"><h2>{filtered ? "Search results" : "Explore upcoming events"}</h2><span>{events.length} events on this page</span></div><div className="ev-grid" aria-live="polite">
           {events.map(e => <EventCard key={e.id} event={e} search={search} />)}
-        </div>
+        </div></>
       )}
       {(page > 1 || hasMore) && (
         <nav className="ev-pages" aria-label="Event pages">

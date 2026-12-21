@@ -65,3 +65,5 @@ jobs:
           git diff --exit-code -- docs/openapi.json docs/database-schema.md
       - name: Verify whitespace
         run: git diff --check HEAD^ HEAD
+      - name: Verify production Docker image
+        run: docker build --tag eventline:ci .

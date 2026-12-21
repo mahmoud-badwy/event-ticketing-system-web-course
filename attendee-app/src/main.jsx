@@ -16,7 +16,7 @@ const bookingRoutes = [
 createRoot(document.getElementById('root')).render(
   <Portal
     role="attendee"
-    baseUrl={import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}
+    basename={import.meta.env.BASE_URL} baseUrl={import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}
     routes={[...discoveryRoutes, ...bookingRoutes, { path, element: <FeedbackPage /> }]}
     links={[...discoveryLinks, { to: '/bookings', label: 'My bookings' }, { to: path, label: 'Ratings and reports' }]}
   />

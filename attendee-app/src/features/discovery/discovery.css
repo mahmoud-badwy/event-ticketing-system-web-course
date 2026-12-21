@@ -62,3 +62,21 @@
   .discovery-page .ev-facts { grid-template-columns: 1fr; gap: 2px; }
   .discovery-page .ev-facts dd { margin-bottom: 8px; }
 }
+
+.discovery-page .market-hero{border-radius:22px;background:radial-gradient(ellipse at 90% 100%,#7059ce 0%,transparent 60%),linear-gradient(115deg,#211b53,#3c287a);padding:clamp(24px,5vw,54px);color:white;min-height:200px;display:flex;align-items:center}
+.discovery-page .market-hero h1{font-size:clamp(32px,5vw,54px);margin-bottom:8px}
+.discovery-page .market-hero p{color:#eee9ff;max-width:550px;margin:0}
+.discovery-page .ev-filters{margin:20px 0 32px;padding:20px;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))}
+.discovery-page .market-results{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.discovery-page .market-results h2{margin:0}
+.discovery-page .market-results span{color:#66718a;font-size:14px}
+.discovery-page .ev-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:22px}
+.discovery-page .ev-card{border-color:#e8e6f0;box-shadow:0 4px 16px #211b530a;transition:transform .18s ease,box-shadow .18s ease}
+.discovery-page .ev-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px #211b5318}
+.discovery-page .ev-card-cover{display:block;overflow:hidden}
+.discovery-page .ev-card-body{flex:1;grid-template-rows:auto auto 1fr auto;padding:20px;gap:10px}
+.discovery-page .ev-card-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #eeeaf4;padding-top:14px;margin-top:8px}
+.discovery-page .ev-card-action{font-size:13px;text-decoration:none}
+.discovery-page .ev-card .ev-placeholder{background:linear-gradient(135deg,#dcd4ff,#f2efff);color:#5145c9}
+@media(max-width:1024px){.discovery-page .ev-filters{grid-template-columns:1fr 1fr}}
+@media(max-width:740px){.discovery-page .ev-filters{grid-template-columns:minmax(0,1fr);padding:16px}.discovery-page .market-hero{min-height:170px}}

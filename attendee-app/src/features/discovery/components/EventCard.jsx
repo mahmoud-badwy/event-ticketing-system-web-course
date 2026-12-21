@@ -12,12 +12,12 @@ function priceText(event) {
 export default function EventCard({ event, search }) {
   return (
     <article className="ev-card">
-      <EventImage src={event.imageUrl} title={event.title} />
+      <Link className="ev-card-cover" to={`/events/${event.id}`} state={{ search }} tabIndex={-1} aria-hidden="true"><EventImage src={event.imageUrl} title={event.title} /></Link>
       <div className="ev-card-body">
         <span className="ev-tag">{categoryLabel(event.category)}</span>
         <h2><Link to={`/events/${event.id}`} state={{ search }}>{event.title}</Link></h2>
         <p className="ev-meta"><time dateTime={event.startsAt}>{formatDateTime(event.startsAt)}</time><br />{event.venue}</p>
-        <p className={`ev-price${event.available === 0 && event.fromPriceMinor !== null ? ' sold-out' : ''}`}>{priceText(event)}</p>
+        <div className="ev-card-footer"><p className={`ev-price${event.available === 0 && event.fromPriceMinor !== null ? ' sold-out' : ''}`}>{priceText(event)}</p><Link className="ev-card-action" aria-label={`View tickets for ${event.title}`} to={`/events/${event.id}`} state={{ search }}>View tickets →</Link></div>
       </div>
     </article>
   );
